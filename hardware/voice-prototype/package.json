@@ -1,0 +1,1 @@
+{"name":"remi-voice-prototype","private":true,"type":"module","scripts":{"start":"node --env-file-if-exists=.env server.mjs","test":"node --test tests/*.test.mjs"},"dependencies":{"arabic-persian-reshaper":"^1.0.1","bidi-js":"^1.1.0","bonjour-service":"^1.4.4","qrcode":"^1.5.4","ws":"^8.18.3"}}
