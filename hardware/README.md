@@ -1,12 +1,24 @@
 # Remi hardware: the kitchen device
 
-Remi on your counter: a 1.8" screen, one knob and a speaker, driven by an ESP32. It talks to the Remi API in [`backend/`](../backend). It shows the time, what's in your kitchen and what to use first. It puts away your groceries, walks you through recipes with timers, and speaks in Remi's own voice. It reads barcodes, nutrition labels, shopping lists and receipts from a photo, answers questions with Claude, and pairs with the Remi app using a 6-digit code. A standalone INMP441 recorder is now working; integration into this kitchen firmware is planned.
+Remi on your counter: a 1.8" screen, one knob and a speaker, driven by an ESP32. It talks to the Remi API in [`backend/`](../backend). It shows the time, what's in your kitchen and what to use first. It puts away your groceries, walks you through recipes with timers, and speaks in Remi's own voice. It reads barcodes, nutrition labels, shopping lists and receipts from a photo, answers questions with Claude, and pairs with the Remi app using a 6-digit code. On the ESP32-S3 you can also talk to it.
 
-- **3D build guide and live simulator:** [`sim/`](sim). See [how to run it](sim/README.md). It shows today's ESP32-CAM bench build, the full wired build, an exploded enclosure and the finished Remi. The 3D screen runs the **real firmware UI and sounds**, compiled to WebAssembly, and you can turn the 3D knob.
+- **Remi 2.0 in YSF Lab:** open [`remi-2.0.ysflab`](remi-2.0.ysflab) in [YSF Lab](https://github.com/yousssssssssef/ysf-lab) to change the wiring in 3D and see what happens.
+- **3D build guide and live simulator:** [`sim/`](sim). See [how to run it](sim/README.md). It shows the ESP32-S3 build with every wire, the older ESP32-CAM bench build, the full wired build, an exploded enclosure and the finished Remi. The 3D screen runs the **real firmware UI and sounds**, compiled to WebAssembly, and you can turn the 3D knob.
 - **Preview video with sound:** [`preview/remi-device-preview.mp4`](preview/remi-device-preview.mp4) · screens: [`preview/screens.png`](preview/screens.png)
 - **Firmware:** [`firmware/Remi_Device/`](firmware/Remi_Device)
 
 ![Screens](preview/screens.png)
+
+## Remi 2.0: the ESP32-S3 build (current)
+
+Remi 2.0 runs on the **ESP32-S3 N16R8**, with the knob, screen, speaker and microphone wired around one breadboard. An ESP32-CAM can join later as a wireless camera. You press the knob, talk, and Remi answers out loud through Gemini Live, with no computer in between.
+
+- **Wire and flash it:** [`docs/s3-build.md`](docs/s3-build.md)
+- **See it in 3D:** the ESP32-S3 view of the [simulator](sim/README.md)
+- **Camera firmware:** [`firmware/Remi_Cam/`](firmware/Remi_Cam)
+- **Voice code:** `voice.cpp` (microphone and Gemini session), `ws_frames.h` (WebSocket messages), `arabic.cpp` (joined, right-to-left Arabic). Check the last two on a computer with `zsh hardware/test/run.sh`.
+
+It was flashed to a real S3 on 22 December 2026 and wired with everything on 3.3 V, and the builder reports that it works. Talking to Remi through Gemini and the wireless camera have not been recorded as tested. The sections below describe the older DevKit and ESP32-CAM builds, which still compile.
 
 ## Working microphone update — 22 November 2026
 
@@ -197,7 +209,8 @@ Total peaks can exceed what a computer's USB port supplies, so use a 2 A supply.
 | `backend.cpp` | Wi-Fi, NTP clock and the Remi GraphQL API on its own FreeRTOS task |
 | `remote.cpp` | Phone/Mac remote (touch knob, add-to-list and ask boxes) and the Wi-Fi/account setup page, served on port 80 |
 | `qrcode.c` | QR code generator for the Connect page (Richard Moore, MIT, vendored) |
-| `config.h` | Board and pins (`REMI_DEVKIT` or `REMI_ESP32_CAM`) |
+| `voice.cpp`, `ws_frames.h`, `arabic.cpp` | ESP32-S3 only: talking to Remi, see above |
+| `config.h` | Board and pins (`REMI_DEVKIT`, `REMI_ESP32_CAM`, or `REMI_ESP32_S3`, picked automatically on an S3) |
 | `secrets.example.h` | Optional: copy to `secrets.h` (never committed) for first-boot defaults; otherwise use the setup page |
 | Generated | `boot_frames.h` (the boot: 180 frames with shared palette and skip-RLE, plus sound cues) and `ui_assets.h` |
 
@@ -240,7 +253,9 @@ On the CAM:
 - **Navigate:** from the Serial Monitor at 115200, `a`/`d` = left/right, `s` = press, `b` = hold, `c` = colour test.
 - **Upload:** IO0→GND jumper, TFT A0 unplugged, then RESET. The amp can stay connected.
 
-## Talk to Remi (voice planned; typed questions work now)
+## Voice on the older boards (original plan)
+
+The ESP32-S3 build doesn't use this plan. It talks to Gemini directly.
 
 1. **Mic:** INMP441 on the shared I2S clocks, data on GPIO35, 16 kHz mono.
 2. **Push to talk:** hold the knob on the Talk page. Remi shows a listening face and a level meter.
@@ -263,7 +278,7 @@ Run the simulator locally (it loads three.js from a CDN):
 ```bash
 python3 -m http.server 8765 --directory hardware/sim
 ```
-Then open http://localhost:8765. The views have bookmarkable links: `#today`, `#bench`, `#exploded`, `#product`.
+Then open http://localhost:8765. The views have bookmarkable links: `#s3`, `#today`, `#bench`, `#exploded`, `#product`.
 
 Rebuild the generated pieces:
 ```bash
@@ -279,11 +294,13 @@ PY=python3 hardware/preview/render.sh    # needs Pillow and imageio-ffmpeg
 ## Status
 
 - **Verified:**
-  - The firmware compiles for ESP32 Dev Module (63% of a 3 MB app partition) and ESP32-CAM with the camera (66%), on core 3.3.13.
+  - The firmware compiles for ESP32-S3 (78% of a 3 MB app partition), ESP32 Dev Module (77%) and ESP32-CAM with the camera (80%), on core 3.3.13. `Remi_Cam` compiles too.
+  - The WebSocket and Arabic code pass `test/run.sh`.
   - The screen-only build runs on the ESP32-CAM, and its pages work from the Serial Monitor.
   - All GraphQL operations validate against `backend/schema.graphql`.
   - The WebAssembly build renders the same screens as the device code.
 - **Not yet verified:**
+  - Anything on the real ESP32-S3: screen, knob, speaker, microphone, a real Gemini conversation, and the wireless camera link.
   - The DevKit build with the knob and speaker on real hardware.
   - Sync, scan, AI replies and pairing against a running API (the backend's device module passes its unit tests and typecheck).
   - The camera preview and capture on the CAM, and audio coming back after the camera turns off.

@@ -126,6 +126,7 @@ function updateScreen() {
 }
 function sendInput(kind) {  // 0 left, 1 right, 2 press, 3 hold
   if (wasm) wasm.remi_input(kind);
+  inputAt = performance.now();
   animateKnob(kind);
 }
 
@@ -402,6 +403,7 @@ function wire(from, to, color, opts = {}) {
     new THREE.MeshStandardMaterial({ color, roughness: 0.45, transparent: !!opts.planned, opacity: opts.planned ? 0.45 : 1 }));
   m.castShadow = true;
   m.userData.wire = { group: opts.group, planned: !!opts.planned };
+  m.userData.curve = curve;
   return m;
 }
 function worldPin(part, pin) {
@@ -411,6 +413,148 @@ function worldPin(part, pin) {
   return p.clone().applyMatrix4(part.group.matrixWorld);
 }
 
+
+// ---------------------------------------------------------------- ESP32-S3 build
+const PITCH = 2.54, BB_TOP = 9.5;
+// 400-point breadboard. Every hole is a pin named like the real board ('a1'..'j30'), plus 'L+','L-','R+','R-' rails.
+// Row 1 is at the back. left/right say which power rails are still attached.
+function makeBoard400(id, name, left, right, rows) {
+  const g = new THREE.Group(), pins = {};
+  const hole = (x, z) => { const h = box(0.95, 0.12, 0.95, mat.plastic); h.castShadow = false; g.add(at(h, x, BB_TOP, z)); };
+  g.add(at(box(35, BB_TOP, 82.5, mat.breadboard, 0.6), 0, BB_TOP / 2, 0));
+  g.add(at(box(2.6, 0.1, 80, M('#d9d5c8')), 0, BB_TOP, 0));
+  'abcdefghij'.split('').forEach((c, i) => {
+    const x = (i < 5 ? -3.81 - (4 - i) * PITCH : 3.81 + (i - 5) * PITCH);
+    for (let r = 1; r <= 30; r++) { const z = (r - 15.5) * PITCH; hole(x, z); pins[c + r] = new THREE.Vector3(x, BB_TOP, z); }
+  });
+  for (const [on, side, key] of [[left, -1, 'L'], [right, 1, 'R']]) {
+    if (!on) continue;
+    const x = side * 22.4;
+    g.add(at(box(9.4, BB_TOP, 82.5, mat.breadboard, 0.6), x, BB_TOP / 2, 0));
+    for (const [sign, dx, color] of [['+', -1.27, '#d33'], ['-', 1.27, '#36c']]) {
+      g.add(at(box(0.5, 0.1, 78, M(color)), x + dx * 2.6, BB_TOP, 0));
+      for (let r = 0; r < 25; r++) { const z = (r - 12) * PITCH + Math.floor(r / 5) * 1.6 - 3.2; hole(x + dx, z); pins[key + sign + r] = new THREE.Vector3(x + dx, BB_TOP, z); }
+    }
+  }
+  return registerPart(id, g, { name, meta: '400-point breadboard · holes a–e of a row are one connection, f–j another', rows }, pins);
+}
+
+const S3_LEFT = ['3V3', '3V3b', 'RST', '4', '5', '6', '7', '15', '16', '17', '18', '8', '3', '46', '9', '10', '11', '12', '13', '14', '5V', 'GND'];
+const S3_RIGHT = ['GND2', 'TX', 'RX', '1', '2', '42', '41', '40', '39', '38', '37', '36', '35', '0', '45', '48', '47', '21', '20', '19', 'GND3', 'GND4'];
+function makeS3() {
+  const g = new THREE.Group();  // antenna at the back (-z), both USB-C ports toward you
+  g.add(at(box(28, 1.6, 63, mat.pcbBlack, 0.6), 0, 0.8, 1.5));
+  g.add(at(box(18, 0.8, 25.5, mat.pcbBlack), 0, 2, -22));
+  g.add(at(box(15.8, 2.4, 17.6, mat.silver, 0.3), 0, 3.6, -18.6));
+  g.add(at(box(14, 0.05, 5.5, M('#c9a24a', { metalness: 1, roughness: 0.4 })), 0, 2.45, -31.5));
+  for (const x of [-6, 6]) g.add(at(box(9, 3.2, 7.4, mat.silver, 1.2), x, 3.2, 30));
+  g.add(at(box(5, 1.2, 5, mat.white), -5, 2.2, 14));                                    // RGB LED
+  for (const z of [-1, 4]) g.add(at(box(4, 1.8, 3, mat.silver), 5, 2.5, z));              // RST, BOOT
+  g.add(at(box(4, 1.6, 6.5, mat.chip), -5, 2.4, 3)); g.add(at(box(5, 1, 5, mat.chip), 5, 2.1, 14));
+  const pins = {};
+  const lt = headerRow(g, 22, [-12.7, 0, -26.67], [0, 0, PITCH], [0, -1, 0], 8);
+  const rt = headerRow(g, 22, [12.7, 0, -26.67], [0, 0, PITCH], [0, -1, 0], 8);
+  S3_LEFT.forEach((n, i) => (pins[n] = lt[i])); S3_RIGHT.forEach((n, i) => (pins[n] = rt[i]));
+  return registerPart('s3', g, {
+    name: 'ESP32-S3 N16R8', meta: '16 MB flash · 8 MB PSRAM · 44 pins · 3.3 V logic · two USB-C ports',
+    rows: [['Role', 'Brain: screen, knob, sound, microphone, Wi-Fi, voice'], ['Screen', 'CS 9 · RESET 10 · A0 11 · SDA 12 · SCK 13'], ['Knob', 'CLK 17 · DT 18 · SW 8'],
+      ['Amplifier', 'LRC 7 · BCLK 15 · DIN 16'], ['Microphone', 'SCK 4 · WS 5 · SD 6'], ['Leave empty', '35–37 (memory), 19/20 (USB), 0/3/45/46 (boot)'],
+      ['5V pin', 'Measure it first: many copies need the IN-OUT pads on the back bridged']],
+  }, pins);
+}
+
+// What each part connects to in the S3 build (the shared models carry the older DevKit pins).
+const S3_ROWS = {
+  tft: [['VCC, LED, GND', '3V3, 3V3, GND'], ['CS', '→ 9'], ['RESET', '→ 10'], ['A0', '→ 11 (data/command)'], ['SDA', '→ 12'], ['SCK', '→ 13'], ['Order', 'Follow the printed names: some copies order the pins differently']],
+  ky040: [['CLK', '→ 17'], ['DT', '→ 18'], ['SW', '→ 8'], ['+', '3V3, even though it is printed 5V'], ['GND', 'GND'], ['Feel', 'Turn = move · Press = select or talk · Hold = back']],
+  amp: [['LRC', '→ 7'], ['BCLK', '→ 15'], ['DIN', '→ 16'], ['Vin', '3V3 (red rail)'], ['GND', 'GND'], ['GAIN, SD', 'Leave empty'], ['Speaker', 'Only on the two screw terminals, never to GND']],
+  mic: [['SCK', '→ 4'], ['WS', '→ 5'], ['SD', '→ 6'], ['VDD', '3V3 only: 5 V destroys it'], ['GND, L/R', 'GND'], ['Port', 'Keep the tiny sound hole uncovered']],
+};
+function useS3Info() {
+  for (const [k, rows] of Object.entries(S3_ROWS)) {
+    const p = parts[PFX + k] || parts[PFX + k + 'p'];
+    if (!p) continue;
+    p.info = { ...p.info, rows, name: p.info.name.replace(' (planned)', ''), meta: k === 'mic' ? '14 mm board · 24-bit I2S' : p.info.meta };
+  }
+}
+
+async function buildS3View() {
+  PFX = 's3:';
+  const root = new THREE.Group();
+  const add = (part, x, y, z, ry = 0) => { part.group.position.set(x, y, z); part.group.rotation.y = ry; root.add(part.group); return part; };
+  const A = add(makeBoard400('board', 'Breadboard', true, true, [['Holds', 'Only the S3: left pins in column b, right pins in column j, rows 1–22'], ['Column a', 'The free hole for every left pin'], ['Left rail', 'Red = 3.3 V · Blue = GND'], ['Right rail', 'Not used']]), 0, 0, 0);
+  add(makeS3(), 1.27, BB_TOP + 2.5, -10.16);  // pins from row 1 to row 22
+  const mic = add(makeINMP441(), -62, 4, -62, Math.PI / 2);
+  const amp = add(await makeAmp(), -72, 4, -22, Math.PI / 2);
+  const spk = add(await makeSpeaker(), -112, 0, -58);
+  const tft = add(makeTFT(), -128, 28.2, 22, 0.25);
+  const enc = add(makeKY040(), -72, 0, 48, Math.PI);
+  root.updateWorldMatrix(true, true);
+  useS3Info();
+  const wires = new THREE.Group();
+  const link = (pa, a, pb, b, color, group, flow = 0, o = {}) => {
+    const w = wire(worldPin(pa, a), worldPin(pb, b), color, { group, radius: 0.55, ...o });
+    w.userData.wire.flow = flow;  // 1: signal runs from the first end to the second, -1: the other way, 0: power
+    wires.add(w);
+  };
+  const W = WIRE_COLORS;
+  // The hole numbers below are the ones in docs/s3-build.md. Keep the two in step.
+  link(A, 'a1', A, 'L+0', W['3V3'], 'power'); link(A, 'a22', A, 'L-22', W.GND, 'power');
+  link(A, 'L+18', tft, 'VCC', W['3V3'], 'screen'); link(A, 'L-18', tft, 'GND', W.GND, 'screen'); link(A, 'a15', tft, 'CS', W.CS, 'screen', 1); link(A, 'a16', tft, 'RESET', '#90a4ae', 'screen');
+  link(A, 'a17', tft, 'A0', W.DC, 'screen', 1); link(A, 'a18', tft, 'SDA', W.MOSI, 'screen', 1); link(A, 'a19', tft, 'SCK', W.SCK, 'screen', 1); link(A, 'L+20', tft, 'LED', W['3V3'], 'screen');
+  link(A, 'a10', enc, 'CLK', W.CLK, 'encoder', -1); link(A, 'a11', enc, 'DT', W.DT, 'encoder', -1); link(A, 'a12', enc, 'SW', W.SW, 'encoder', -1);
+  link(A, 'L+14', enc, '+', W['3V3'], 'encoder'); link(A, 'L-14', enc, 'GND', W.GND, 'encoder');
+  link(A, 'a7', amp, 'LRC', W.LRC, 'audio', 1); link(A, 'a8', amp, 'BCLK', W.BCLK, 'audio', 1); link(A, 'a9', amp, 'DIN', W.DIN, 'audio', 1);
+  link(A, 'L-8', amp, 'GND', W.GND, 'audio'); link(A, 'L+8', amp, 'Vin', W['3V3'], 'audio');
+  link(amp, 'SPK+', spk, '+', W.SPK, 'audio', 1, { lift: 12 }); link(amp, 'SPK-', spk, '-', '#222', 'audio', 0, { lift: 12 });
+  link(A, 'a4', mic, 'SCK', W.BCLK, 'mic', 1); link(A, 'a5', mic, 'WS', W.LRC, 'mic', 1); link(A, 'a6', mic, 'SD', W.MIC, 'mic', -1);
+  link(A, 'L+3', mic, 'VDD', W['3V3'], 'mic'); link(A, 'L-3', mic, 'GND', W.GND, 'mic'); link(A, 'L-4', mic, 'L/R', W.GND, 'mic');
+  root.add(wires);
+  const pulses = [];
+  for (const w of wires.children) if (w.userData.wire.flow) for (let i = 0; i < 3; i++) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 8), new THREE.MeshBasicMaterial({ color: '#ED2B8C', toneMapped: false }));
+    dot.visible = false; root.add(dot);
+    pulses.push({ dot, wire: w, offset: i / 3 });
+  }
+  views.s3 = {
+    root, wires, pulses, knob: enc, prefix: 's3:', cam: { pos: [-20, 300, 330], target: [-52, 0, -4] },
+    labels: ['s3', 'tft', 'ky040', 'amp', 'speaker', 'mic'],
+    steps: [
+      { t: 'Seat the S3', d: 'Antenna at row 1, USB ports toward you over the empty rows. Right pins in column j, left pins in column b (or c, if your S3 is narrower), rows 1–22. Column a must stay open.', focus: 's3', groups: [] },
+      { t: 'Power (2 male–male wires)', d: 'a1 (3V3) → left red rail · a22 (GND) → left blue rail. Plug in USB and measure: red to blue reads 3.3 V. Unplug.', focus: 'board', groups: ['power'] },
+      { t: 'Screen (8 male–female wires)', d: 'VCC and LED → red · GND → blue · CS → a15 · RESET → a16 · A0 → a17 · SDA → a18 · SCK → a19.', focus: 'tft', groups: ['screen'] },
+      { t: 'Knob (5 male–female wires)', d: 'CLK → a10 · DT → a11 · SW → a12 · + → red (3.3 V, not 5 V) · GND → blue.', focus: 'ky040', groups: ['encoder'] },
+      { t: 'Amplifier (5 male–female wires) and speaker', d: 'LRC → a7 · BCLK → a8 · DIN → a9 · GND → blue · Vin → red (3.3 V). Speaker in the screw terminal only.', focus: 'amp', groups: ['audio'] },
+      { t: 'Microphone (6 male–female wires)', d: 'SCK → a4 · WS → a5 · SD → a6 · VDD → red (3.3 V) · GND and L/R → blue.', focus: 'mic', groups: ['mic'] },
+    ],
+  };
+}
+
+// Lights up the wires that are carrying something right now: the microphone while you talk, the amp while Remi talks.
+let inputAt = -1e9;
+const FLOW_TEXT = {
+  3: 'You talk: microphone → ESP32-S3 → Wi-Fi → Gemini.', 4: 'Gemini works out the answer from your kitchen data.',
+  5: 'Remi answers: Gemini → ESP32-S3 → amplifier → speaker, with the words on screen.',
+};
+let flowText = '';
+function updateFlow(now) {
+  const v = views.s3;
+  if (!v || current !== v) return;
+  const voiceState = wasm ? wasm.remi_voice() : 2;
+  const active = { screen: true, mic: voiceState === 3, audio: voiceState === 5, encoder: now - inputAt < 700 };
+  const step = v.steps[stepIndex];
+  for (const p of v.pulses) {
+    const info = p.wire.userData.wire;
+    p.dot.visible = showWires && active[info.group] && !(step && !step.groups.includes(info.group));
+    if (!p.dot.visible) continue;
+    const quiet = info.group === 'screen', t = reduceMotion ? p.offset : (now / (quiet ? 2600 : 900) + p.offset) % 1;
+    p.dot.scale.setScalar(quiet ? 0.6 : 1);
+    p.dot.position.copy(p.wire.userData.curve.getPointAt(info.flow > 0 ? t : 1 - t));
+  }
+  const text = FLOW_TEXT[voiceState] || 'Turn to "Ask Remi", then press the knob to talk. Pink dots show the live signals.';
+  if (text !== flowText) document.getElementById('flow').textContent = flowText = text;
+}
+
 // ---------------------------------------------------------------- views
 const views = {};
 const labelLayer = document.createElement('div');
@@ -418,6 +562,7 @@ labelLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overfl
 stage.appendChild(labelLayer);
 
 async function buildViews() {
+  await buildS3View();
   // ----- Today: ESP32-CAM on a breadboard + MB, TFT upright
   {
     PFX = 'today:';
@@ -459,7 +604,7 @@ async function buildViews() {
         { t: 'ESP32-CAM on the breadboard', d: 'Powered from the MB programmer: 5 V, GND and the U0T/U0R serial lines.', focus: 'cam', groups: ['power'] },
         { t: 'Screen wiring', d: 'SCK→IO14 · SDA→IO13 · CS→IO15 · A0→IO2 · VCC→5V · GND · RESET and LED→3V3.', focus: 'tft', groups: ['screen'] },
         { t: 'Amp and speaker', d: 'BCLK→U0T · LRC→IO4 · DIN→IO0 · Vin→5V · GND. Speaker on the amp + and −. Tape over the flash LED: it flickers with sound.', focus: 'amp', groups: ['audio'] },
-        { t: 'Upload mode', d: 'Unplug USB, jumper IO0→GND (yellow; the amp's DIN wire can stay on IO0 too), unplug TFT A0, reconnect, press RESET, upload.', focus: 'cam', groups: ['upload'], show: [jumper] },
+        { t: 'Upload mode', d: 'Unplug USB, jumper IO0→GND (yellow; the amp\'s DIN wire can stay on IO0 too), unplug TFT A0, reconnect, press RESET, upload.', focus: 'cam', groups: ['upload'], show: [jumper] },
         { t: 'Run', d: 'Unplug, remove the jumper, plug A0 back in, press RESET. Serial Monitor keys: a / d / s / b, and c for the colour test.', focus: 'tft', groups: ['screen', 'power', 'audio'] },
       ],
     };
@@ -515,6 +660,7 @@ async function buildViews() {
     const product = makeProduct();
     root.add(product.group);
     const internals = await makeInternals();
+    useS3Info();
     for (const it of internals) product.body.add(it.obj);
     views.product = {
       root, product, internals, prefix: 'product:', cam: { pos: [250, 230, 470], target: [0, 92, 0] }, labels: [],
@@ -523,7 +669,7 @@ async function buildViews() {
         { t: 'Knob = Remi\'s dial', d: 'Encoder shaft through the dial hole, nut on the front, cobalt knob on the shaft.', focus: 'ky040p' },
         { t: 'Microphone port', d: 'INMP441 sound port aligned with the small round hole, with a foam gasket.', focus: 'mic' },
         { t: 'Speaker on the back', d: '40 mm speaker fires through the back grille. The amp sits on the right wall.', focus: 'speaker' },
-        { t: 'Brain on the floor', d: 'Expansion board + DevKit on standoffs; USB lines up with the port in the foot.', focus: 'expansion' },
+        { t: 'Brain', d: 'The breadboard doesn\'t fit in here: for the finished Remi, solder the S3 and the same wires onto one small perfboard.', focus: 's3' },
         { t: 'Close up', d: 'Back panel on, chef-hat lid on top. Remi boots straight into his intro.', focus: null },
       ],
     };
@@ -650,10 +796,9 @@ async function makeInternals() {
   amp.group.rotation.z = Math.PI / 2;
   amp.group.position.set(BODY.w / 2 - wall - 1, -20, -12);
   list.push({ obj: amp.group, explode: [42, 0, 0] });
-  const dev = makeDevKit();
-  const exp = makeExpansionBoard(dev);
-  exp.group.position.set(0, -h / 2 + wall + 4, 0);
-  list.push({ obj: exp.group, explode: [-115, 20, 0] });
+  const s3 = makeS3();
+  s3.group.position.set(0, -h / 2 + wall + 14, 0);
+  list.push({ obj: s3.group, explode: [-100, 20, 0] });
   for (const it of list) it.home = it.obj.position.clone();
   return list;
 }
@@ -672,7 +817,7 @@ function setView(name) {
   renderSteps();
   stepIndex = -1;
   applyStep();
-  try { localStorage.setItem('remi-sim-view', name); } catch {}
+  try { localStorage.setItem('remi-sim-view-s3', name); } catch {}
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
 }
 function flyTo(pos, target) {
@@ -742,8 +887,11 @@ function animateKnob(kind) {
 }
 function applyKnobVisual() {
   knobPress *= 0.82;
-  const benchKnob = views.bench?.knob?.knob;
-  if (benchKnob) { benchKnob.rotation.y = knobAngle; benchKnob.position.y = 1.6 + 6.5 + 7 + 8 - knobPress * 1.2; }
+  for (const view of [views.bench, views.s3]) {
+    const benchKnob = view?.knob?.knob;
+    if (!benchKnob) continue;
+    benchKnob.rotation.y = knobAngle; benchKnob.position.y = 1.6 + 6.5 + 7 + 8 - knobPress * 1.2;
+  }
   const dial = views.product?.product.dial;
   if (dial) { dial.rotation.z = knobAngle; dial.position.z = BODY.d / 2 + 1.2 + 4.5 - knobPress * 1.2; }
 }
@@ -878,6 +1026,7 @@ function tick() {
   }
   applyKnobVisual();
   updateScreen();
+  updateFlow(now);
   controls.update();
   renderer.render(scene, camera);
   updateLabels();
@@ -894,8 +1043,8 @@ function tick() {
   document.getElementById('loading').remove();
   resize();
   let start = location.hash.slice(1);
-  if (!views[start]) { try { start = localStorage.getItem('remi-sim-view'); } catch {} }
-  setView(views[start] ? start : 'bench');
+  if (!views[start]) { try { start = localStorage.getItem('remi-sim-view-s3'); } catch {} }
+  setView(views[start] ? start : 's3');
   camera.position.copy(camTween.to.p).multiplyScalar(1.4);
   camTween.from = { p: camera.position.clone(), t: controls.target.clone() };
   window.remiSim = { camera, controls, views, parts, get wasm() { return wasm; }, renderOnce() { applyKnobVisual(); updateScreen(); renderer.render(scene, camera); } };  // console debugging

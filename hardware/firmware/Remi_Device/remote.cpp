@@ -6,6 +6,7 @@
 #include "app_data.h"
 #include "backend.h"
 #include "camera.h"
+#include "config.h"
 
 namespace {
 
@@ -150,6 +151,13 @@ void handleSetupPage() {
   html += "<label>Remi account email</label><input name=email type=email value=\"" + esc(c.email) + "\">";
   html += F("<label>Remi password</label><input name=pass type=password placeholder='unchanged if empty'>");
   html += "<label>Time zone (POSIX)</label><input name=tz value=\"" + esc(c.tz) + "\">";
+#if REMI_BOARD == REMI_ESP32_S3
+  html += F("<label>Gemini API key (for talking to Remi)</label><input name=gkey type=password autocomplete=off placeholder='");
+  html += c.geminiKey.length() ? F("saved; unchanged if empty'>") : F("from aistudio.google.com'>");
+  html += "<label>Gemini Live model</label><input name=gmodel value=\"" + esc(c.geminiModel) + "\">";
+  html += F("<label>Camera key (CAM_KEY in the ESP32-CAM's secrets.h)</label><input name=camkey type=password autocomplete=off placeholder='");
+  html += c.camKey.length() ? F("saved; unchanged if empty'>") : F("only if you use the camera'>");
+#endif
   html += F("<p>Remi signs in once and keeps only a refresh token; the password is deleted from the device after the "
             "first sign-in.</p><button>Save and restart</button><p><a href=/>Back to the remote</a></p></form></body></html>");
   server.send(200, "text/html", html);
@@ -163,6 +171,11 @@ void handleSetupSave() {
   c.email = server.arg("email");
   c.password = server.arg("pass");
   c.tz = server.arg("tz").length() ? server.arg("tz") : c.tz;
+  c.geminiKey = server.arg("gkey");
+  c.geminiKey.trim();
+  if (server.arg("gmodel").length()) c.geminiModel = server.arg("gmodel");
+  c.camKey = server.arg("camkey");
+  c.camKey.trim();
   saveConfig(c);
   server.send(200, "text/html",
               F("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><body style='font:18px "
@@ -207,6 +220,8 @@ void remoteBegin() {
   photoLock = xSemaphoreCreateMutex();
   xTaskCreatePinnedToCore(task, "remi-remote", 6144, nullptr, 1, nullptr, 0);
 }
+
+void remotePush(char kind, const char *text) { if (events) push(kind, text); }
 
 bool remoteNext(RemoteEvent &event) { return events && xQueueReceive(events, &event, 0) == pdTRUE; }
 

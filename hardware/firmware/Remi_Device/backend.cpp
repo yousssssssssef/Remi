@@ -23,6 +23,15 @@
 #define REMI_PASSWORD ""
 #define REMI_TZ "EET-2EEST,M4.5.5/0,M10.5.4/24"
 #endif
+#ifndef GEMINI_API_KEY
+#define GEMINI_API_KEY ""
+#endif
+#ifndef GEMINI_LIVE_MODEL
+#define GEMINI_LIVE_MODEL "gemini-live-1"
+#endif
+#ifndef REMI_CAM_KEY
+#define REMI_CAM_KEY ""
+#endif
 
 static const char SETUP_SSID[] = "Remi-Setup", SETUP_PASS[] = "cookwithremi";
 
@@ -30,7 +39,8 @@ DeviceConfig loadConfig() {
   Preferences p;
   p.begin("remi", true);
   DeviceConfig c{p.getString("ssid", WIFI_SSID), p.getString("wpass", WIFI_PASSWORD), p.getString("api", REMI_API_URL),
-                 p.getString("email", REMI_EMAIL), p.getString("pass", REMI_PASSWORD), p.getString("tz", REMI_TZ)};
+                 p.getString("email", REMI_EMAIL), p.getString("pass", REMI_PASSWORD), p.getString("tz", REMI_TZ),
+                 p.getString("gkey", GEMINI_API_KEY), p.getString("gmodel", GEMINI_LIVE_MODEL), p.getString("camkey", REMI_CAM_KEY)};
   p.end();
   return c;
 }
@@ -45,6 +55,9 @@ void saveConfig(const DeviceConfig &c) {
   p.putString("email", c.email);
   if (c.password.length()) { p.putString("pass", c.password); p.remove("refresh"); }
   p.putString("tz", c.tz);
+  if (c.geminiKey.length()) p.putString("gkey", c.geminiKey);
+  p.putString("gmodel", c.geminiModel);
+  if (c.camKey.length()) p.putString("camkey", c.camKey);
   p.end();
 }
 

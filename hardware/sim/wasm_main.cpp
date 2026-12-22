@@ -35,6 +35,7 @@ static int16_t audio[4096];
 EXPORT("remi_init") void remi_init(uint32_t ms) {
   simMs = ms;
   sampleData();
+  data.voice = Voice::Idle;  // the simulated device has a microphone
   synth::setVolume(0.9f);
   ui::begin();
 }
@@ -64,4 +65,5 @@ EXPORT("remi_text") void remi_text(int ask) {  // 0 = add to shopping list, 1 = 
   textBuf[sizeof textBuf - 1] = 0;
   ui::textInput(ask ? ui::TextKind::Ask : ui::TextKind::Add, textBuf);
 }
+EXPORT("remi_voice") int remi_voice() { return int(data.voice); }  // lights up the microphone and speaker wires
 EXPORT("remi_in_intro") int remi_in_intro() { return ui::inIntro(); }

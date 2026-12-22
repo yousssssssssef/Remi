@@ -27,7 +27,8 @@ Each view has a link you can bookmark:
 
 | View | Link |
 |---|---|
-| Today: ESP32-CAM bench build | http://localhost:8765/#today |
+| **ESP32-S3 build** (opens first): one breadboard, every wire, live signals | http://localhost:8765/#s3 |
+| Older ESP32-CAM bench build | http://localhost:8765/#today |
 | Full build with every wire | http://localhost:8765/#bench |
 | Exploded enclosure | http://localhost:8765/#exploded |
 | Finished Remi | http://localhost:8765/#product |
@@ -41,7 +42,9 @@ Each view has a link you can bookmark:
 - **Parts:** click any part to see its pins and specs.
 - **Replay intro:** restarts the boot animation.
 
-The simulator uses sample kitchen data. It doesn't connect to the Remi API.
+In the ESP32-S3 view, open **Ask Remi** and press the knob to see a sample conversation. Moving dots show which wires carry the sound and picture, and a line in the side panel says what is happening. Wiring by hole number: [`docs/s3-build.md`](../docs/s3-build.md).
+
+The simulator uses sample kitchen data, and Remi's spoken replies in it are samples. It doesn't connect to the Remi API.
 
 ## Put it online with GitHub Pages (optional)
 
@@ -60,7 +63,7 @@ A Pages site is public, like the repo itself.
 | Firmware UI → `remi.wasm` (needs [wasi-sdk](https://github.com/WebAssembly/wasi-sdk/releases)) | `WASI_SDK=/path/to/wasi-sdk hardware/sim/build_wasm.sh` |
 | CAD part → `models/*.glb` (needs `npm install occt-import-js`) | `node hardware/sim/step_to_glb.mjs part.step hardware/sim/models/part.glb` |
 
-Rebuild `remi.wasm` after changing `ui.cpp`, `gfx.cpp`, `synth.cpp` or the generated assets, so the simulator matches the device.
+Rebuild `remi.wasm` after changing `ui.cpp`, `gfx.cpp`, `synth.cpp`, `arabic.cpp` or the generated assets, so the simulator matches the device.
 
 ## Files
 

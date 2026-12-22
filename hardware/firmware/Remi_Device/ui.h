@@ -16,6 +16,7 @@ void notify(const char *msg);      // short message at the bottom of the screen 
 // anything else is a question for Remi.
 enum class TextKind { Add, Ask };
 void textInput(TextKind kind, const char *text);
+void showRecipe(const char *recipeId);  // jumps to Cook and loads it
 void photoArrived(int scanMode);  // a photo from the phone remote is being read: show the Scan flow
 
 }  // namespace ui

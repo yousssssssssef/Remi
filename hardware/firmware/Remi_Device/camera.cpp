@@ -1,4 +1,5 @@
 // ESP32-CAM camera (OV2640): a small live preview for the Scan viewfinder, and JPEG capture for the AI reader.
+// The ESP32-S3 has no camera of its own: it fetches the same pictures over Wi-Fi from an ESP32-CAM (firmware/Remi_Cam).
 // On boards without a camera every call reports "no camera" and the Scan page uses photos from the phone.
 #include <Arduino.h>
 #include "app_data.h"
@@ -93,6 +94,113 @@ void cameraIdle() {
   stop();
   xSemaphoreGive(lock);
 }
+
+#elif REMI_BOARD == REMI_ESP32_S3
+#include <ESPmDNS.h>
+#include <HTTPClient.h>
+#include <WiFi.h>
+#include "backend.h"
+
+namespace {
+constexpr int PW = 160, PH = 120;             // the CAM's preview: RGB565, big-endian
+constexpr size_t PREVIEW_BYTES = PW * PH * 2, JPEG_MAX = 1024 * 1024;
+SemaphoreHandle_t lock;                       // guards `shown` and `address`
+uint8_t *shown, *incoming;
+uint32_t previewAt = 0;
+volatile uint32_t wantedAt = 0;
+String address, camKey;
+
+String camAddress() {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  String a = address;
+  xSemaphoreGive(lock);
+  return a;
+}
+
+// GET http://<cam><path> into buf (or a new buffer when buf is null). Returns the byte count, 0 on failure.
+size_t fetch(const char *path, uint8_t *&buf, size_t cap) {
+  String a = camAddress();
+  if (!a.length()) return 0;
+  HTTPClient http;
+  http.setConnectTimeout(1500);
+  http.setTimeout(6000);
+  if (!http.begin("http://" + a + path)) return 0;
+  http.addHeader("X-Remi-Key", camKey);
+  int code = http.GET(), size = http.getSize();
+  size_t got = 0;
+  if (code == 200 && size > 0 && size_t(size) <= cap) {
+    if (!buf) buf = (uint8_t *)ps_malloc(size);
+    if (buf) got = http.getStream().readBytes(buf, size);
+    if (got != size_t(size)) got = 0;
+  } else Serial.printf("Camera %s -> %d%s\n", path, code, code == 401 ? " (camera key doesn't match)" : "");
+  http.end();
+  return got;
+}
+
+void setCamera(const String &a) {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  address = a;
+  xSemaphoreGive(lock);
+  lockData(); data.hasCamera = a.length() > 0; unlockData();
+}
+
+void task(void *) {
+  int misses = 0;
+  for (;;) {
+    if (WiFi.status() != WL_CONNECTED) { delay(1000); continue; }
+    if (!camAddress().length()) {
+      IPAddress ip = MDNS.queryHost("remi-cam", 2000);
+      if (ip != IPAddress()) { misses = 0; setCamera(ip.toString()); Serial.println("Camera found at " + ip.toString()); }
+      else delay(8000);
+      continue;
+    }
+    if (!wantedAt || millis() - wantedAt > 800) { delay(50); continue; }
+    if (fetch("/preview", incoming, PREVIEW_BYTES) == PREVIEW_BYTES) {
+      misses = 0;
+      xSemaphoreTake(lock, portMAX_DELAY);
+      uint8_t *t = shown; shown = incoming; incoming = t;
+      previewAt = millis();
+      xSemaphoreGive(lock);
+    } else if (++misses >= 3) setCamera("");  // unplugged or moved: look for it again
+    else delay(200);
+  }
+}
+}  // namespace
+
+void cameraBegin() {
+  camKey = loadConfig().camKey;
+  if (!camKey.length()) return;  // no camera set up: Scan uses phone photos
+  lock = xSemaphoreCreateMutex();
+  shown = (uint8_t *)ps_malloc(PREVIEW_BYTES);
+  incoming = (uint8_t *)ps_malloc(PREVIEW_BYTES);
+  if (shown && incoming) xTaskCreatePinnedToCore(task, "remi-cam", 8192, nullptr, 1, nullptr, 0);
+}
+
+bool cameraPreview(uint16_t *fb, int x, int y, int w, int h) {
+  if (!data.hasCamera) return false;
+  wantedAt = millis();
+  if (xSemaphoreTake(lock, 0) != pdTRUE) return false;
+  bool fresh = previewAt && millis() - previewAt < 3000;
+  if (fresh)
+    for (int j = 0; j < h; ++j)
+      for (int i = 0; i < w; ++i) {
+        const uint8_t *p = shown + ((j + (PH - h) / 2) * PW + i + (PW - w) / 2) * 2;
+        fb[(y + j) * 128 + x + i] = uint16_t(p[0] << 8 | p[1]);
+      }
+  xSemaphoreGive(lock);
+  return fresh;
+}
+
+bool cameraCaptureJpeg(uint8_t **out, size_t *len) {
+  *out = nullptr;
+  *len = lock ? fetch("/capture", *out, JPEG_MAX) : 0;
+  if (*len) return true;
+  free(*out);
+  *out = nullptr;
+  return false;
+}
+
+void cameraIdle() {}
 
 #else
 void cameraBegin() { data.hasCamera = false; }

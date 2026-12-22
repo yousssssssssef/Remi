@@ -13,3 +13,13 @@
 
 // POSIX timezone. Egypt (Cairo, with summer time): EET-2EEST,M4.5.5/0,M10.5.4/24
 #define REMI_TZ "EET-2EEST,M4.5.5/0,M10.5.4/24"
+
+
+// ESP32-S3 only, for talking to Remi. Leave these out and type the key on Remi's setup page instead: that keeps
+// it out of the compiled firmware. Get a key at https://aistudio.google.com. Anyone who can read the device's
+// flash can read the key, so use one made just for Remi.
+// #define GEMINI_API_KEY "..."
+// #define GEMINI_LIVE_MODEL "gemini-live-1"
+
+// ESP32-S3 with the wireless camera: the same CAM_KEY as in firmware/Remi_Cam/secrets.h.
+// #define REMI_CAM_KEY "..."

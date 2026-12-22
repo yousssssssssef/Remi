@@ -2,10 +2,13 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "app_data.h"
+#include "arabic.h"
 #include "gfx.h"
 #include "boot_frames.h"
 #include "qrcode.h"
+#include "voice_text.h"
 
 using namespace gfx;
 
@@ -19,7 +22,7 @@ constexpr uint32_t UI_APPEAR_AT = BOOT_MS - 140;
 constexpr uint32_t PAGE_SLIDE_MS = 300, MODE_FADE_MS = 200, LONG_TOAST_MS = 2600;
 
 enum Page { HOME, TODAY, KITCHEN, BOUGHT, COOK, ASK, SCAN, CONNECT, PAGE_COUNT };
-enum class Mode { Top, List, Working, Done, Recipe, Steps, Finished, Sheet, Pick, Answer, Viewfinder, Result };
+enum class Mode { Top, List, Working, Done, Recipe, Steps, Finished, Sheet, Pick, Answer, Viewfinder, Result, Talk };
 const Mask *const RAIL[PAGE_COUNT] = {&RAIL_HOME, &RAIL_TODAY, &RAIL_KITCHEN, &RAIL_BAG, &RAIL_COOK, &RAIL_ASK, &RAIL_SCAN, &RAIL_LINK};
 constexpr uint32_t AMBIENT_AFTER_MS = 45000;   // idle time before the fridge (ambient) screen
 
@@ -574,7 +577,59 @@ void kitchenPage(uint8_t a, uint32_t now) {
   }
 }
 
+// Spoken conversation: press to talk, press when done, press again to interrupt or ask something else.
+constexpr int TALK_LINES = 5, TALK_MAX = 100;
+char (*talkText)[voice::LINE_BYTES] = nullptr;  // allocated on first use: only boards with a microphone get here
+int talkCount = 0, talkTop = 0;
+size_t talkLen = 0;
+bool talkRtl = false;
+
+void talkPage(uint8_t a, uint32_t now) {
+  if (data.voice == Voice::Listening) {
+    float level = data.voiceLevel;
+    fillCircle(64, 66, 29 + 9 * level, WHITE, A(120, a));
+    fillCircle(64, 66, 27, WHITE, a);
+    drawMask(ICON_MIC_L, 47, 49, COBALT, a);
+    for (int i = 0; i < 13; ++i) {
+      int h = 3 + int(17 * level * fabsf(sinf(now * .009f + i * .7f)));
+      fillRoundRect(13 + i * 8, 114 - h / 2, 5, h, 2, COBALT, a);
+    }
+    textCentered(FONT_SMALL, 64, 138, "Press when you're done", INK, A(210, a));
+    return;
+  }
+  if (data.voice == Voice::Thinking) {
+    spinner(76, now, a);
+    textCentered(FONT_LABEL, 64, 104, "Thinking...", INK, A(220, a));
+    return;
+  }
+  if (data.voice == Voice::Failed) {
+    textCentered(FONT_SMALL, 64, 78, data.voiceError, INK, a);
+    textCentered(FONT_SMALL, 64, 100, "Press to try again", COBALT, a);
+    return;
+  }
+  if (!talkText) talkText = (char (*)[voice::LINE_BYTES])malloc(TALK_MAX * voice::LINE_BYTES);
+  if (!talkText || !data.voiceReply[0]) {
+    textCentered(FONT_LABEL, 64, 84, data.voice == Voice::Speaking ? "Remi is talking" : "Press to talk", INK, a);
+    return;
+  }
+  size_t len = strlen(data.voiceReply);
+  if (len != talkLen) {  // wrapping is slow, so only when words arrived
+    talkLen = len;
+    talkCount = voice::visualLines(data.voiceReply, 112, 16, talkText, TALK_MAX, talkRtl);
+  }
+  int last = talkCount > TALK_LINES ? talkCount - TALK_LINES : 0;
+  if (data.voice == Voice::Speaking) {  // follow the voice; afterwards the knob scrolls
+    talkTop = int(data.voiceProgress * talkCount) - 2;
+    speakUntil = now + 150;
+  }
+  if (talkTop > last) talkTop = last;
+  if (talkTop < 0) talkTop = 0;
+  for (int i = 0; i < TALK_LINES && talkTop + i < talkCount; ++i)
+    voice::unicodeText(talkRtl ? 120 : 8, 46 + i * 20, talkText[talkTop + i], INK, talkRtl, 16, a);
+}
+
 void askPage(uint8_t a, uint32_t now) {
+  if (page == ASK && mode == Mode::Talk) { talkPage(a, now); return; }
   if (page == ASK && mode == Mode::List) {
     drawCard(6, 26, 116, 120, a);
     listScroll(QUESTION_COUNT, 5, now);
@@ -617,8 +672,9 @@ void askPage(uint8_t a, uint32_t now) {
   fillCircle(64, 62, 27, WHITE, a);
   drawMask(ICON_MIC_L, 47, 45, COBALT, a);
   textCentered(FONT_TITLE, 64, 108, "Ask Remi", INK, a);
-  textCentered(FONT_SMALL, 64, 122, "Press for questions", INK, A(210, a));
-  textCentered(FONT_SMALL, 64, 134, "or type one on your phone", INK, A(210, a));
+  bool talk = data.voice != Voice::Off && data.voice != Voice::NeedsKey;
+  textCentered(FONT_SMALL, 64, 122, talk ? "Press and talk" : "Press for questions", INK, A(210, a));
+  textCentered(FONT_SMALL, 64, 134, data.voice == Voice::NeedsKey ? "To talk, add a Gemini key" : "or type one on your phone", INK, A(210, a));
 }
 
 // QR code for the phone remote (or the setup Wi-Fi), regenerated only when the text changes.
@@ -1024,6 +1080,14 @@ void begin() {
 bool inIntro() { return intro; }
 void toggleColorTest() { colorTest = !colorTest; }
 
+void showRecipe(const char *recipeId) {
+  uint32_t now = nowMs();
+  if (intro) bootMs = now - (UI_APPEAR_AT + UI_APPEAR_MS);
+  ambient = false;
+  lastInputMs = now;
+  openRecipe(recipeId, now);
+}
+
 void photoArrived(int scanMode) {  // the phone remote sent a photo; the backend task is already reading it
   uint32_t now = nowMs();
   if (intro) bootMs = now - (UI_APPEAR_AT + UI_APPEAR_MS);
@@ -1114,7 +1178,8 @@ void input(Input in) {
       if (data.kitchenCount > 0) { setMode(Mode::List); sel = 0; selY = scrollY = 0; playSfx(Sfx::Select); }
       else playSfx(Sfx::Edge);
     }
-    if (page == ASK) { setMode(Mode::List); sel = 0; selY = scrollY = 0; playSfx(Sfx::Select); }
+    if (page == ASK && (data.voice == Voice::Off || data.voice == Voice::NeedsKey)) { setMode(Mode::List); sel = 0; selY = scrollY = 0; playSfx(Sfx::Select); }
+    else if (page == ASK) { setMode(Mode::Talk); talkLen = 0; talkTop = 0; voiceToggle(); }  // silent: the microphone is already on
     if (page == SCAN) { setMode(Mode::List); sel = data.scanMode; selY = scrollY = 0; playSfx(Sfx::Select); }
     if (page == CONNECT) playSfx(Sfx::Edge);
     return;
@@ -1176,6 +1241,13 @@ void input(Input in) {
         playSfx(Sfx::Select);
       }
     }
+    return;
+  }
+
+  if (page == ASK && mode == Mode::Talk) {
+    if (in == Input::LongPress) { voiceCancel(); setMode(Mode::Top); playSfx(Sfx::Back); }
+    else if (in == Input::Press) { talkTop = 0; voiceToggle(); }
+    else if (data.voice == Voice::Idle) talkTop += dir;  // talkPage() keeps it in range
     return;
   }
 

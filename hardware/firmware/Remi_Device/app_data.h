@@ -36,6 +36,8 @@ struct FoodPick {                // catalogue search result for "add to list"
 
 enum class Link : uint8_t { Offline, Connecting, Online, AuthFailed, Setup };
 enum class Job : uint8_t { Idle, Working, Done, Failed };
+// Spoken questions. Off: this board has no microphone, so Ask Remi offers its list of questions.
+enum class Voice : uint8_t { Off, NeedsKey, Idle, Listening, Thinking, Speaking, Failed };
 
 struct AppData {
   Link link = Link::Connecting;
@@ -92,6 +94,12 @@ struct AppData {
   char askQuestion[64] = "";
   char askReply[300] = "";
   Job ask = Job::Idle;
+  // Voice conversation (voice.cpp, straight to Gemini Live)
+  Voice voice = Voice::Off;
+  float voiceLevel = 0;               // microphone loudness, 0..1
+  float voiceProgress = 0;            // how much of the spoken reply has been played, 0..1
+  char voiceReply[1600] = "";         // UTF-8, English or Arabic
+  char voiceError[48] = "";
 };
 
 extern AppData data;
@@ -103,6 +111,9 @@ void lockData();
 void unlockData();
 // Live camera preview into a region of the framebuffer; false when there's no camera (draws a placeholder).
 bool cameraPreview(uint16_t *fb, int x, int y, int w, int h);
+
+void voiceToggle();  // start listening, finish the question, or interrupt the reply
+void voiceCancel();  // stop everything
 
 enum class Request : uint8_t {
   Refresh,      // everything: kitchen, list, ideas, today

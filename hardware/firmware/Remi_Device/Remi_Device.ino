@@ -6,7 +6,8 @@ void loop() { voiceDeviceLoop(); }
 // Remi kitchen device: boot intro, then Home / Just bought / Cook / Talk pages on a 1.8" ST7735,
 // driven by a KY-040 rotary encoder, with Remi's voice and UI sounds on a MAX98357A speaker amp.
 // Board and pins: config.h. Wi-Fi, API address and account: secrets.h (copy secrets.example.h).
-// Build: ESP32 Dev Module (or AI Thinker ESP32-CAM), Partition Scheme "Huge APP (3MB No OTA)".
+// Build: ESP32S3 Dev Module (USB CDC On Boot: Enabled, Flash 16MB, Partition "16M Flash (3MB APP/9.9MB FATFS)",
+// PSRAM: OPI), or ESP32 Dev Module / AI Thinker ESP32-CAM with Partition Scheme "Huge APP (3MB No OTA)".
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 #include <ESP_I2S.h>
@@ -19,6 +20,7 @@ void loop() { voiceDeviceLoop(); }
 #include "remote.h"
 #include "synth.h"
 #include "ui.h"
+#include "voice.h"
 
 AppData data;
 SPIClass displaySPI(REMI_SPI_HOST);
@@ -84,6 +86,7 @@ void pollInputs() {
     else if (e.kind == 'r') ui::input(ui::Input::Right);
     else if (e.kind == 'p') ui::input(ui::Input::Press);
     else if (e.kind == 'h') ui::input(ui::Input::LongPress);
+    else if (e.kind == 'o') ui::showRecipe(e.text);
     else if (e.kind == 's') {
       int mode = atoi(e.text);
       ui::photoArrived(mode);
@@ -125,10 +128,12 @@ void audioPause(bool paused) {
 }
 
 void audioTask(void *) {
-  static int16_t mono[256], stereo[512];
+  static int16_t mono[256], stereo[512], speech[256];
   for (;;) {
     if (audioHold) { audioHeld = true; delay(10); continue; }
     synth::render(mono, 256);
+    int spoken = voiceRead(speech, 256);
+    for (int i = 0; i < spoken; ++i) mono[i] = int16_t(constrain(int(mono[i]) + speech[i], -32768, 32767));
     for (int i = 0; i < 256; ++i) stereo[2 * i] = stereo[2 * i + 1] = mono[i];
     i2s.write((const uint8_t *)stereo, sizeof stereo);  // blocks at the sample rate
   }
@@ -150,7 +155,7 @@ void setup() {
   }
   tft.initR(INITR_BLACKTAB);
   tft.setSPISpeed(TFT_SPI_HZ);
-  tft.setRotation(0);
+  tft.setRotation(TFT_ROTATION);
   tft.fillScreen(0);
 
   if (PIN_ENC_A >= 0) {
@@ -175,6 +180,7 @@ void setup() {
   cameraBegin();
   backendBegin();
   remoteBegin();
+  voiceBegin();
   ui::begin();
 }
 

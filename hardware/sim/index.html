@@ -74,13 +74,15 @@
 
   <h2>View</h2>
   <div class="seg" id="views">
-    <button data-view="today">Today: ESP32-CAM</button>
-    <button data-view="bench">Full build: wiring</button>
+    <button data-view="s3" style="grid-column:1/-1">New build: ESP32-S3</button>
     <button data-view="exploded">Exploded enclosure</button>
     <button data-view="product">Finished Remi</button>
+    <button data-view="today">Old: ESP32-CAM</button>
+    <button data-view="bench">Old: ESP32 DevKit</button>
   </div>
 
   <h2>Use the device</h2>
+  <p class="hint" id="flow" aria-live="polite" style="margin:0 0 8px"></p>
   <div class="ctl">
     <button id="left" aria-label="Turn knob left">⟲ Left</button>
     <button id="press" aria-label="Press knob">Press</button>

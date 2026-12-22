@@ -17,6 +17,35 @@ void backendRequest(Request r, int arg) {
 
 inline void copy(char *dst, size_t n, const char *s) { snprintf(dst, n, "%s", s); }
 
+// A pretend conversation: the knob drives the same states as voice.cpp, with one English and one Arabic reply.
+inline uint32_t voiceAt = 0;
+inline int voiceTurn = 0;
+inline void voiceState(Voice v) { data.voice = v; voiceAt = nowMs(); }
+void voiceToggle() {
+  if (data.voice == Voice::Listening) voiceState(Voice::Thinking);
+  else { data.voiceReply[0] = 0; data.voiceProgress = 0; voiceState(data.voice == Voice::Thinking ? Voice::Idle : Voice::Listening); }
+}
+void voiceCancel() { voiceState(Voice::Idle); }
+inline void finishVoice() {
+  static const char *const REPLIES[] = {
+      "Your spinach needs using today, so make a spinach omelette. It takes ten minutes and you have everything for it.",
+      "\u0627\u0644\u0633\u0628\u0627\u0646\u062e \u0644\u0627\u0632\u0645 \u062a\u062a\u0627\u0643\u0644 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629. \u0645\u0645\u0643\u0646 \u062a\u0639\u0645\u0644 \u0623\u0648\u0645\u0644\u064a\u062a \u0641\u064a 10 \u062f\u0642\u0627\u064a\u0642."};
+  uint32_t t = nowMs() - voiceAt;
+  if (data.voice == Voice::Listening) {  // loudness of someone speaking: syllables inside phrases
+    float x = float(t % 700) / 700, y = float(t % 2300) / 2300;
+    data.voiceLevel = 4 * x * (1 - x) * (y < .8f ? .85f : .1f);
+  }
+  if (data.voice == Voice::Thinking && t > 1300) {
+    copy(data.voiceReply, sizeof data.voiceReply, REPLIES[voiceTurn++ % 2]);
+    voiceState(Voice::Speaking);
+  } else if (data.voice == Voice::Speaking) {
+    static uint32_t babble = 0;
+    if (t < 50 || nowMs() - babble > 1500) { if (t < 5600) playSfx(Sfx::Voice); babble = nowMs(); }
+    data.voiceProgress = t / 7000.f;
+    if (t > 7000) { data.voiceProgress = 1; voiceState(Voice::Idle); }
+  }
+}
+
 inline void sampleData() {
   data.link = Link::Online;
   copy(data.firstName, sizeof data.firstName, "Sam");
@@ -68,6 +97,7 @@ inline int recipeIndex(const char *id) {
 }
 
 inline void finishPending() {
+  finishVoice();
   for (int i = 0; i < pendingCount;) {
     Pending p = pending[i];
     if (nowMs() < p.due) { ++i; continue; }
