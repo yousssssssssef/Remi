@@ -1,0 +1,8 @@
+R https://www.ram-e-shop.com/shop/smd-resistor-0-25w-size-1206-price-per-1-resistor-8886
+C2 https://uge-one.com/product/smd-chip-capacitor-size-1206-3216-metric-100nf-%C2%B110-50v-x7r/
+C3 https://makerselectronics.com/product/capacitor-220uf-10v/
+Q1 https://makerselectronics.com/product/mmbt3904-1am-40v-200mw-10010ma1v-200ma-npn-sot-23-smd-transistors/
+MIC https://store.fut-electronics.com/products/inmp441-mems-microphone-i2s
+CAM https://www.ram-e-shop.com/shop/kit-esp32-camera-ov2640-esp32-cam-development-board-with-camera-ov2640-7995
+BOOST https://www.ram-e-shop.com/shop/dc-dc-206-dc-dc-step-up-voltage-converter-adjustable-2a-mt3608-2-24vdc-to-5-28vdc-sku-dc206-8847
+CHG https://ekostra.com/ar/product/tp4056-5v-1a-18650-battery-charger-module-with-protection-type-c-usb

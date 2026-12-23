@@ -1,0 +1,474 @@
+{
+  "title": "Build it",
+  "about": "Order the board, solder it and close Remi",
+  "show": "build",
+  "format": "2.127",
+  "buy": [
+    {
+      "name": "Electrolytic capacitor, 220 uF, 10 V, 6.3 x 11 mm",
+      "count": 1,
+      "note": "Across the camera's 5V and GND"
+    },
+    {
+      "name": "MMBT3904 transistor, SOT-23",
+      "count": 1,
+      "note": "Switches the scan lights. Legs: 1 base, 2 emitter, 3 collector"
+    },
+    {
+      "name": "Resistor, 100 ohm, 1206 size",
+      "count": 2,
+      "note": "One for each light"
+    },
+    {
+      "name": "Resistor, 1 kilohm, 1206 size",
+      "count": 1,
+      "note": "Transistor base"
+    },
+    {
+      "name": "Hook-up wire, 28 AWG silicone",
+      "note": "Several colors, about 2 m in all"
+    },
+    {
+      "name": "Straight 2.54 mm pin headers",
+      "note": "For any module that came without them"
+    },
+    {
+      "name": "Polyimide tape"
+    },
+    {
+      "name": "Double-sided foam tape, 1 mm"
+    },
+    {
+      "name": "M2 × 20 mm countersunk screw",
+      "count": 1,
+      "note": "Upper back screw"
+    },
+    {
+      "name": "M2 × 8 mm screw",
+      "count": 4,
+      "note": "Two hold the board, two close the back"
+    }
+  ],
+  "tools": [
+    "Fine-tip soldering iron",
+    "Multimeter",
+    "Flush cutters",
+    "Small Phillips screwdriver"
+  ],
+  "before": [
+    {
+      "title": "Check the fit on paper",
+      "note": "Print the 1:1 page at 100 %.\nLay every module on it, pins on dots.\nOrder only when they all line up."
+    },
+    {
+      "title": "Order the board",
+      "note": "Upload the Gerber zip to a board maker.\nChoose 1 layer, 1.6 mm, blue mask, white print.\nHoles stay unplated."
+    },
+    {
+      "title": "Check the battery plug",
+      "note": "Measure which wire is plus.\nPlugs have no standard, and a reversed one ruins the charger."
+    }
+  ],
+  "steps": [
+    {
+      "title": "Remove the pin spacers",
+      "note": "Pull the black plastic strips off the ESP32-S3 and amplifier pins. The pins stay.\nThis saves 2 mm. Lift evenly, a little at each end."
+    },
+    {
+      "title": "Lay the board print side up",
+      "note": "The copper, gold pads and print come on the board.",
+      "show": [
+        "board",
+        "copper",
+        "goldpads",
+        "print_front",
+        "print_back"
+      ],
+      "moves": [
+        {
+          "on": "board",
+          "up": "+z"
+        },
+        {
+          "add": [
+            "copper",
+            "goldpads",
+            "print_back"
+          ],
+          "on": "board",
+          "from": "-z"
+        },
+        {
+          "add": [
+            "print_front"
+          ],
+          "on": "board",
+          "from": "+z"
+        }
+      ]
+    },
+    {
+      "title": "Solder the small light parts",
+      "note": "Do these first, flat on the copper side: 1k, two 100, then Q1.\nQ1 sits with its single leg toward the L− pad.\nThey must stay under 1.7 mm high.",
+      "moves": [
+        {
+          "on": "board",
+          "up": "-z"
+        },
+        {
+          "add": "light_parts",
+          "on": "board",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Solder the amplifier",
+      "note": "The modules sit on the printed side.\nSolder on the copper side, then trim the pins to 1.4 mm.",
+      "moves": [
+        {
+          "on": "board",
+          "up": "+z"
+        },
+        {
+          "add": "amp",
+          "on": "board",
+          "from": "+z"
+        }
+      ],
+      "solder": {
+        "parts": [
+          "amp"
+        ],
+        "on": "board",
+        "trim": true
+      }
+    },
+    {
+      "title": "Solder the knob board",
+      "note": "Solder the microphone's 3V3 wire first: this board covers its hole.\nIf its pins are bent, replace them with straight pins or short bare wire.\nCut the shaft 3.6 mm above its threaded bush.",
+      "moves": [
+        {
+          "add": "knob_board",
+          "on": "board",
+          "from": "+z"
+        }
+      ],
+      "solder": {
+        "parts": [
+          "knob_board"
+        ],
+        "on": "board",
+        "trim": true
+      }
+    },
+    {
+      "title": "Solder the charger",
+      "note": "USB socket at the top edge.\nUse short bare wires as legs.",
+      "moves": [
+        {
+          "add": "charger",
+          "on": "board",
+          "from": "+z"
+        }
+      ],
+      "solder": {
+        "parts": [
+          "charger"
+        ],
+        "on": "board",
+        "trim": true
+      }
+    },
+    {
+      "title": "Solder the capacitor",
+      "note": "Marked side to −. It smooths the 3.3 V supply.",
+      "moves": [
+        {
+          "add": "capacitor",
+          "on": "board",
+          "from": "+z"
+        }
+      ],
+      "solder": {
+        "parts": [
+          "capacitor"
+        ],
+        "on": "board",
+        "trim": true
+      }
+    },
+    {
+      "title": "Solder the ESP32-S3 last",
+      "note": "Put 0.6 mm of polyimide tape under it, so its back can't touch the board.\nUSB sockets at the top.\nUse whichever left row of holes fits.\nSolder both rows.",
+      "moves": [
+        {
+          "add": "s3",
+          "on": "board",
+          "from": "+z"
+        }
+      ],
+      "solder": {
+        "parts": [
+          "s3"
+        ],
+        "on": "board",
+        "trim": true
+      }
+    },
+    {
+      "title": "Test for shorts before any power",
+      "note": "Meter on beep.\n3V3 to GND: no beep. 5V to GND: no beep.\nLook for bridges between the two lowest S3 pads and along the CAM pads.",
+      "show": [
+        "board",
+        "s3"
+      ]
+    },
+    {
+      "title": "Fit the scan lights",
+      "note": "One in each square hole beside the lens.\nSolder the wires and cover the legs first.",
+      "moves": [
+        {
+          "on": "shell",
+          "up": "-z"
+        },
+        {
+          "add": "lights",
+          "on": "shell",
+          "from": [
+            0,
+            0.94,
+            -0.342
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Test the lens focus",
+      "note": "With the camera on its USB base, load Arduino's CameraWebServer example.\nAim at a barcode 15 cm away and take a photo.\nIf it's blurred, free the glue and turn the lens a little at a time."
+    },
+    {
+      "title": "Load the wired camera code",
+      "note": "Load Remi_Cam_Wired while the camera is still on its USB base.\nLater the upload pin is wired to Remi."
+    },
+    {
+      "title": "Push the lens into its holder",
+      "note": "Lift the latch on the camera board and free the ribbon first.\nThe holder sets the 20° angle.\nHold it with a little tape, so you can still refocus.",
+      "moves": [
+        {
+          "add": "lens",
+          "on": "shell",
+          "from": [
+            0,
+            0.94,
+            -0.342
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Fit the screen in the shell",
+      "note": "Pins at the top. Tape it behind the window.",
+      "moves": [
+        {
+          "on": "shell",
+          "up": "-z"
+        },
+        {
+          "add": "screen",
+          "on": "shell",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Fit the microphone, speaker and button",
+      "note": "Sound hole against the hole in the face.\nGlue the edge only.\nWire the speaker to the amplifier’s + and − speaker terminals. Neither goes to GND.",
+      "moves": [
+        {
+          "add": "mic",
+          "on": "shell",
+          "from": "-z"
+        },
+        {
+          "add": "speaker",
+          "on": "shell",
+          "from": [
+            0,
+            0.94,
+            -0.342
+          ]
+        },
+        {
+          "add": "power_button",
+          "on": "shell",
+          "from": "+y"
+        }
+      ]
+    },
+    {
+      "title": "Glue in the scan window",
+      "note": "Clear acrylic, seated in the sunk frame at the bottom.\nKeep glue out of the middle.",
+      "moves": [
+        {
+          "add": "scan_window",
+          "on": "shell",
+          "from": "-y"
+        }
+      ]
+    },
+    {
+      "title": "Wire the screen",
+      "note": "Eight short wires, pin to pin by name.\nWith the pins at the top, set TFT_ROTATION to 2 in config.h."
+    },
+    {
+      "title": "Wire the microphone",
+      "note": "Five wires by name. Join L/R to GND at the microphone.\n3V3 only: 5 V destroys it."
+    },
+    {
+      "title": "Test Remi over USB",
+      "note": "Plug into the S3. The boot animation, knob, sound and \"Hey Remi\" should all work.\nGo on only when they do."
+    },
+    {
+      "title": "Set the board on its posts",
+      "moves": [
+        {
+          "add": "board",
+          "on": "shell",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Fit spacers and battery barrier",
+      "note": "With power disconnected, solder camera, light, switch, battery connector and boost leads first. Trim and insulate exposed joints.\nRoute power through the slots and camera and light leads through the window. Cover the solder side with polyimide tape.\nTwo M2 × 8 screws at the lower holes.",
+      "moves": [
+        {
+          "add": "spacers",
+          "on": "board",
+          "from": "-z"
+        },
+        {
+          "add": "barrier",
+          "on": "spacers",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Set the step-up converter to 5.0 V",
+      "note": "Do this on the bench with nothing on its output.\nMeasure before you connect it.",
+      "moves": [
+        {
+          "add": "booster",
+          "on": "barrier",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Wire the power path",
+      "note": "SW1 and SW2 to the switch.\nBOOST IN+ to VIN+, BOOST IN− to VIN−.\nVOUT+ to BOOST 5V, VOUT− to BOOST GND.\nLeave it switched off."
+    },
+    {
+      "title": "Wire the camera",
+      "note": "Six wires under 10 cm, pad to pin by name: 5V, GND, 15, 14, 2 and U0R. Keep GND beside 14.\nThen pad 13 to camera IO13.\nSolder the 220 µF capacitor across the camera's 5V and GND, stripe to GND.",
+      "moves": [
+        {
+          "add": "cam_cable",
+          "on": "barrier",
+          "from": "-z"
+        },
+        {
+          "add": "cam_cap",
+          "on": "shell",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Fit the camera board",
+      "note": "Slide the ribbon back in and close the latch. Don't crease it.",
+      "moves": [
+        {
+          "add": "camera",
+          "on": "shell",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Wire the scan lights",
+      "note": "Long legs to L1 and L2. Both short legs to L−.\nThe board already holds their resistors and transistor."
+    },
+    {
+      "title": "Fit the switch",
+      "moves": [
+        {
+          "add": "switch",
+          "on": "barrier",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Fit the battery",
+      "note": "With the switch off, verify the cell connector polarity against BAT+ and BAT− on the disconnected harness before mating it. Keep BAT− separate from GND.\nUse thin foam tape and leave the pouch free of pressure.",
+      "moves": [
+        {
+          "add": "battery",
+          "on": "barrier",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Close the back",
+      "note": "One long screw at the side, two short ones at the bottom. Stop when they're snug.\nIf it doesn't close by itself, don't press: something is on the battery.",
+      "moves": [
+        {
+          "add": "back",
+          "on": "shell",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Stick on the magnet ring",
+      "note": "Test it on your stand first: a ring the wrong way round pushes away.\nPress it into its groove.",
+      "moves": [
+        {
+          "add": "ring",
+          "on": "back",
+          "from": "-z"
+        }
+      ]
+    },
+    {
+      "title": "Fit the glass and the knob",
+      "note": "Switch off before you plug USB into the S3.\nSwitch off while charging too.",
+      "moves": [
+        {
+          "on": "shell",
+          "up": "+z"
+        },
+        {
+          "add": [
+            "glass",
+            "lit_window",
+            "lit_face"
+          ],
+          "on": "shell",
+          "from": "+z",
+          "glue": true
+        },
+        {
+          "add": "knob",
+          "on": "knob_board",
+          "from": "+z",
+          "by": "press"
+        }
+      ]
+    }
+  ]
+}

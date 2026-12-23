@@ -1,0 +1,16 @@
+partdown 2
+part "Camera cable" {
+  material "PETG"
+  color "#8fa3e8"
+  bought
+  designation "Seven thin wires, about 60 mm (to buy)"
+  // Bundle envelope. Fan out behind the pads, turn left around the antenna,
+  // then return toward the camera inside the bottom mounting post.
+  sketch ends on xy(-4.8) { outline = rect(17, 1.6, center: [14.7, 34.2], corner: 0.3) }
+  tails = extrude(ends, 4.5)
+  sketch run_plan on xy(-4.9) { outline = polygon([[23.2, 35.1], [4, 35.1], [1, 32.1], [1, 13], [9, 5], [9, -4.2], [13, -4.2], [13, 6.7], [5, 14.7], [5, 31], [7, 33.3], [23.2, 33.3]]) }
+  strip = extrude(run_plan, 1.8)
+  sketch plug_plan on xy(-8.7) { outline = rect(4, 1.6, center: [11, -3.4]) }
+  plug = extrude(plug_plan, 4)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

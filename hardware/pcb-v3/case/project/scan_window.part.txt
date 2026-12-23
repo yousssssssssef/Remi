@@ -1,0 +1,10 @@
+partdown 2
+part "Scan window" {
+  material "Acrylic" (density: 0.00119 g/mm3)
+  color "#9fc4d8"
+  made by laser
+  sketch plan on xy { outline = rect(32, 8.8, corner: 0.6) }
+  pane = extrude(plan, 1.2)
+  // Tilts the flat pane 20 degrees in the case
+  frame seat = place(origin: [0, 24.0794, -70.8065], z: [0, 0.939693, 0.342020], x: [1, 0, 0])
+}

@@ -1,0 +1,10 @@
+partdown 2
+part "Mic WS" {
+  material "Wire" (density: 0.0025 g/mm3)
+  color "#327bb7"
+  bought
+  designation "Flexible insulated microphone lead, maximum 0.85 mm OD"
+  // Representative breakout end. Match pad names on the actual INMP441.
+  wire = tube(along: [[38.65, 28, -1], [38.65, 28, 7.11], [38.65, 24.2, 7.11], [7.5, 24.2, 7.11], [7.5, 18.81, 7.11], [7.5, 18.81, 11.3]], d: 0.85, bend: 1.5)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

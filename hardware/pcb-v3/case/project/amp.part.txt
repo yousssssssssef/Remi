@@ -1,0 +1,22 @@
+partdown 2
+part "Amplifier" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#7a4fb0"
+  bought
+  designation "MAX98357A I2S amplifier module"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(2.2) { outline = rect(17.8, 19, center: [42.8, 43.3], corner: 1.2) }
+  pcb = extrude(plan, 1.6)
+  sketch pin_plan on xy(-1.4) { outline = repeat(circle(d: 0.7), at: row(from: [35.2, 35.66], to: [35.2, 50.9], count: 7)) }
+  pins = extrude(pin_plan, 5.6)
+  sketch chip_plan on pcb.top { outline = rect(3, 3, center: [41, 43.3]) + rect(1.6, 3, center: [39, 48]) + rect(1.6, 3, center: [39, 38.6]) }
+  chip = extrude(chip_plan, 0.9)
+  // Screw terminals for the speaker
+  sketch block_plan on pcb.top { outline = rect(6, 7.2, center: [47.8, 43.3]) }
+  terminal = extrude(block_plan, 6)
+  screws = hole(terminal.top, at: [[47.8, 41.5], [47.8, 45.1]], d: 2.6, depth: 1)
+  color terminal "#3f7fd0"
+  color pins "#e6bb4a"
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

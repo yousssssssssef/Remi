@@ -1,0 +1,20 @@
+partdown 2
+part "Knob" {
+  material "PETG"
+  color "#F8E45C"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "MJF"), material "PA12"
+  param d: length = 25 in 20..28 "Diameter"
+  sketch plan on xy(18.1) { outline = circle(d: d, center: [26.5, 12.5]) }
+  cap = extrude(plan, 8.0)
+  soft_rim = fillet(edges(cap.top, cap.sides), 2)
+  // A shallow dish for the fingertip
+  sketch dish_plan on cap.top { outline = circle(d: d - 8, center: [26.5, 12.5]) }
+  dish = cut(dish_plan, depth: 0.6)
+  // why: 0.15 mm of play on the D-shaped shaft
+  sketch bore_plan on cap.bottom { outline = circle(d: 6.3, center: [26.5, -12.5]) - rect(7, 3, center: [26.5, -16.65]) }
+  bore = cut(bore_plan, depth: 5.8)
+  sketch skirt_plan on cap.bottom { outline = circle(d: 8.4, center: [26.5, -12.5]) }
+  clearance = cut(skirt_plan, depth: 3.7)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 2
+part "Battery" {
+  material "LiPo cell" (density: 0.0021 g/mm3)
+  color "#c9cdd2"
+  bought
+  designation "1000 mAh LiPo cell, about 30 x 48 x 6 mm"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(-9.5) { outline = rect(30, 48, center: [15.9, 64.4], corner: 2.5) }
+  cell = extrude(plan, 6)
+  soft_edges = fillet(edges(cell.top + cell.bottom, cell.sides), 1.5)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

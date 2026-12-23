@@ -24,91 +24,80 @@ bool localTime(struct tm *out) {
 bool cameraPreview(uint16_t *, int, int, int, int) { return false; }
 void lockData() {}
 void unlockData() {}
-void playSfx(Sfx s) { synth::play(s); }
+void playSfx(Sfx s, int arg) { synth::play(s, arg); }
+void saveSettings() {}
 
 #include "sample_backend.h"
 
-struct Ev { uint32_t at; ui::Input in; const char *shot; const char *add = nullptr; const char *ask = nullptr; };
+static std::string out;
+static FILE *video;
+static std::vector<int16_t> audio;
 
-int main(int argc, char **argv) {
-  std::string out = argc > 1 ? argv[1] : ".";
-  sampleData();
-  synth::setVolume(1.0f);  // louder than the device default so the preview is easy to hear
-  using I = ui::Input;
-  const I R = I::Right, P = I::Press, LP = I::LongPress;
-  // Script (ms after boot). The boot runs about 6.2 s on its own. Pages, left to right:
-  // Home, Today, Kitchen, Just bought, Cook, Ask Remi, Connect.
-  std::vector<Ev> script = {
-      {7600, R, "01-home"},                                   // -> Today
-      {8800, P, "02-today"}, {9800, LP, "03-today-planned"},  // planned list, back
-      {10400, R, nullptr},                                    // -> Kitchen
-      {11600, P, "04-kitchen"}, {12400, R, nullptr}, {13000, P, "05-kitchen-list"},  // list, 2nd item, action sheet
-      {13700, R, "06-kitchen-sheet"}, {14300, P, nullptr},     // "Threw it out"
-      {15600, LP, "07-kitchen-updated"},                       // back to top
-      {16200, R, nullptr},                                     // -> Just bought
-      {17400, P, "08-just-bought"}, {18000, P, nullptr}, {18400, R, nullptr}, {18700, P, nullptr},
-      {19100, R, nullptr}, {19400, R, nullptr}, {19700, R, nullptr}, {20000, R, nullptr}, {20300, R, nullptr},
-      {20800, P, "09-shopping-list"}, {22500, I::Left, "10-put-away-done"}, {24400, R, nullptr},  // -> Cook
-      {25000, P, "11-cook"}, {25800, P, "12-ideas"}, {27000, P, "13-recipe"},
-      {28000, R, "14-step"}, {28600, R, nullptr}, {29200, R, nullptr}, {29800, R, nullptr}, {30400, R, nullptr},
-      {31000, R, nullptr}, {31600, R, nullptr}, {32200, R, nullptr}, {32800, R, nullptr},
-      {34000, P, "15-cooked-it"}, {35600, R, "16-kitchen-updated-toast"},  // -> Ask
-      {36800, P, "17-ask"}, {37400, R, nullptr}, {38000, P, "18-ask-list"},  // "What should I use first?"
-      {40400, R, "19-ask-answer"},                                            // -> Connect (from answer: back first)
-      {40600, LP, nullptr}, {41000, R, nullptr},
-      {42600, LP, "20-connect"},
-      {43400, LP, nullptr, "milk"},                                           // phone remote: add milk
-      {45000, R, "21-add-to-list"}, {45600, P, nullptr},
-      {47000, LP, "22-added"},
-      {47800, LP, nullptr, nullptr, "what can I cook tonight?"},              // phone remote: a question
-      {50600, LP, "23-typed-question"},
-      {51400, R, nullptr}, {52600, P, "24-scan"}, {53400, R, nullptr}, {54000, I::Left, "25-scan-modes"},
-      {54600, P, nullptr}, {55800, P, "26-viewfinder"}, {57200, P, "27-scan-result"},
-      {58600, R, "28-scan-saved"},                                            // -> Connect, then leave it alone
-      {105500, I::Left, "29-ambient"}, {106400, I::Left, "30-woke-up"},
-      {107000, R, nullptr}, {107150, R, nullptr}, {107300, R, nullptr}, {107450, R, nullptr},
-      {107600, R, nullptr}, {107750, R, nullptr}, {107900, R, nullptr},
-      {109000, LP, "31-pairing-code"}};  // first run with no account: the code to type in the app
-  const uint32_t END = 109500;
-  FILE *video = fopen((out + "/frames.rgb").c_str(), "wb");
-  std::vector<int16_t> audio;
-  std::vector<int16_t> chunk;
-  size_t next = 0;
-  double audioDue = 0;
-  ui::begin();
-  for (uint32_t frame = 0; simMs < END; ++frame) {
-    simMs = uint32_t(frame * 1000.0 / 30.0 + 0.5);
-    if (simMs >= 107000 && simMs < 107040) { lockData(); snprintf(data.pairCode, sizeof data.pairCode, "482913"); unlockData(); }
-    while (next < script.size() && script[next].at <= simMs) {
-      if (script[next].shot) {  // save the screen as it looks right before this input
-        ui::render();
-        FILE *s = fopen((out + "/" + script[next].shot + ".ppm").c_str(), "wb");
-        fprintf(s, "P6 128 160 255\n");
-        for (int i = 0; i < 128 * 160; ++i) {
-          uint16_t c = gfx::fb[i];
-          unsigned char px[3] = {uint8_t(((c >> 11) & 31) * 255 / 31), uint8_t(((c >> 5) & 63) * 255 / 63), uint8_t((c & 31) * 255 / 31)};
-          fwrite(px, 1, 3, s);
-        }
-        fclose(s);
-      }
-      if (script[next].add) ui::textInput(ui::TextKind::Add, script[next].add);
-      else if (script[next].ask) ui::textInput(ui::TextKind::Ask, script[next].ask);
-      else ui::input(script[next].in);
-      ++next;
-    }
+static void writeScreen(FILE *f) {
+  for (int i = 0; i < 128 * 160; ++i) {
+    uint16_t c = gfx::fb[i];
+    unsigned char px[3] = {uint8_t(((c >> 11) & 31) * 255 / 31), uint8_t(((c >> 5) & 63) * 255 / 63), uint8_t((c & 31) * 255 / 31)};
+    fwrite(px, 1, 3, f);
+  }
+}
+static void play(uint32_t ms) {
+  static uint32_t frame = 0;
+  for (uint32_t end = simMs + ms; simMs < end;) {
+    simMs = uint32_t(++frame * 1000.0 / 30.0 + 0.5);
     finishPending();
     ui::render();
-    for (int i = 0; i < 128 * 160; ++i) {
-      uint16_t c = gfx::fb[i];
-      unsigned char px[3] = {uint8_t(((c >> 11) & 31) * 255 / 31), uint8_t(((c >> 5) & 63) * 255 / 63), uint8_t((c & 31) * 255 / 31)};
-      fwrite(px, 1, 3, video);
-    }
-    audioDue += synth::RATE / 30.0;
-    int n = int(audioDue) - int(audio.size());
-    chunk.resize(n);
-    synth::render(chunk.data(), n);
+    writeScreen(video);
+    std::vector<int16_t> chunk(size_t(frame * double(synth::RATE) / 30.0) - audio.size());
+    synth::render(chunk.data(), int(chunk.size()));
     audio.insert(audio.end(), chunk.begin(), chunk.end());
   }
+}
+static void shot(const char *name) {
+  static int n = 0;
+  char file[16];
+  snprintf(file, sizeof file, "/%02d-", ++n);
+  FILE *f = fopen((out + file + name + ".ppm").c_str(), "wb");
+  fprintf(f, "P6 128 160 255\n");
+  writeScreen(f);
+  fclose(f);
+}
+// One letter per knob event: < > turn, p press, b back, t/e talk starts/ends, + - volume. A dot waits another 700 ms.
+static void knob(const char *keys, const char *picture = nullptr) {
+  static const char KEYS[] = "<>pbte+-";
+  for (; *keys; ++keys) {
+    if (*keys != '.') ui::input(ui::Input(strchr(KEYS, *keys) - KEYS));
+    play(*keys == '.' ? 700 : 480);
+  }
+  if (picture) shot(picture);
+}
+
+int main(int argc, char **argv) {
+  if (argc < 2) return 1;
+  out = argv[1];
+  video = fopen((out + "/frames.rgb").c_str(), "wb");
+  sampleData();
+  data.voice = Voice::Idle;
+  synth::setVolume(.85f);
+  ui::begin();
+  play(3000); shot("boot");
+  play(4800); shot("home");
+  knob("p.", "today"); knob("b");
+  knob(">.", "cook"); knob("p.", "ideas"); knob("p..", "recipe"); knob("p.", "step"); knob("p>>..", "next-step");
+  knob("t...", "listening"); knob("e...", "answering"); knob("b.");
+  knob(">>>>>>>.", "bon-appetit"); knob("p....", "cooked");
+  while (data.screenText[0] && !strstr(data.screenText, "Showing Cook.")) knob("b..");
+  knob(">.", "kitchen"); knob("p.", "kitchen-list"); knob("p.", "food"); knob("p....", "used-up"); knob("b");
+  knob(">.", "shopping"); knob("pp>p.", "ticking"); knob(">>>>>.", "put-away"); knob("p....", "put-away-done"); knob("b");
+  knob(">.", "timers"); knob("p.", "timer-list"); knob("b>", "play"); knob("p.", "play-menu"); knob("p....", "feed-remi");
+  knob("<<<<<<.>>>>>>.<<<......", "feed-remi-catching"); knob("b");
+  knob(">p...", "pot-lid"); knob("tb"); knob(">p.", "dress-up"); knob("bb");
+  knob(">.", "more"); knob("p>>>.", "more-list"); knob("+.", "volume"); knob("<<<p.p..", "finder"); knob("p...", "scan-result"); knob("bbb");
+  ui::textInput(ui::TextKind::Add, "milk"); play(1600); shot("add-to-list"); knob("bb");
+  ui::command("timer 4 pasta"); play(5200); shot("timer-ringing"); knob("p...");
+  ui::command("home"); play(60000); shot("left-alone");
+  snprintf(data.pairCode, sizeof data.pairCode, "482913");
+  ui::command("open more"); play(600); knob(">>p.", "pairing");
+  uint32_t END = simMs;
   fclose(video);
   FILE *w = fopen((out + "/audio.wav").c_str(), "wb");
   uint32_t bytes = uint32_t(audio.size() * 2), rate = synth::RATE, brate = rate * 2, riff = 36 + bytes, fmtLen = 16;

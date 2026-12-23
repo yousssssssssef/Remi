@@ -1,0 +1,13 @@
+partdown 2
+part "Capacitor" {
+  material "Aluminum can" (density: 0.002 g/mm3)
+  color "#4a63c8"
+  bought
+  designation "470 uF solid polymer capacitor, 6.3 V, 8 x 8 mm (to buy)"
+  sketch can on xy(1.7) { outline = circle(d: 8, center: [46.35, 28.6]) }
+  body = extrude(can, 8)
+  soft_top = fillet(edges(body.top), 0.6)
+  sketch leg_plan on xy(-1.2) { outline = circle(d: 0.6, center: [47.022, 26.984]) + circle(d: 0.6, center: [45.678, 30.216]) }
+  legs = extrude(leg_plan, 3.2)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

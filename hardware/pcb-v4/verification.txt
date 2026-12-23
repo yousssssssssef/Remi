@@ -1,0 +1,26 @@
+PASS · 98 holes · one bottom copper layer · perimeter and antenna window
+PASS · 46 independent copper regions · 103 pads · no shorts, opens or islands
+PASS · minimum copper gap 0.300 mm · profile clearance 0.600 mm
+PASS · ground connectivity retained after 0.20 mm geometric erosion
+Gerber ZIP SHA-256 f122b560033c5c78a50d83d14df3f4b7cacc60d739759a59594855d2c15e6211
+PASS 98 drills, 25.4 mm S3 rows, 3 posts, 19 wire pads, minimum opening margin 0.70 mm
+PASS 6 microphone leads, 3 mm access diameter, 0.83 mm minimum pad-to-body gap, 5.10 mm pad-to-encoder gap
+PASS six separate leads to six microphone terminals, including L/R
+fit-blank [89.99, 53.0, 1.6] mm 7628 facets, 0 unpaired or nonmanifold edges, genus 99
+knob [25.0, 25.0, 8.0] mm 3218 facets, 0 unpaired or nonmanifold edges, genus 0
+shell [125.7, 58.6, 24.4] mm 12626 facets, 0 unpaired or nonmanifold edges, genus 82
+PASS 3MF archive, six parts
+CHECK no_collisions(sweep: []): passes.
+GAP to lead_gnd (body 1): 1.775 mm at [-8.5, -23, 4.14] mm
+GAP to lead_vcc (body 0): 1.776 mm at [-8.5, -23, 3.2] mm
+GAP to lead_lr (body 2): 1.8 mm at [6.65, -23, 4.8] mm
+GAP to lead_sck (body 3): 2.141 mm at [8.65, -23, 4.8] mm
+GAP to lead_ws (body 4): 2.765 mm at [10.65, -23, 4.8] mm
+GAP to lead_sd (body 5): 3.542 mm at [-8.5, -23, 4.8] mm
+GAP to lead_sd (body 0): 1.31 mm at [15.87, -16.84, 3.31] mm
+Modeled press: 1.0 mm
+CHECK no_collisions(sweep: []): passes.
+GAP to knob_board (body 1): 0 mm at [1.15, -30.26, 20.4] mm
+GAP to shell (body 0): 0.5 mm at [2.93, -38.87, 14.6] mm
+CHECK min_wall >= 1.2 mm: passes. It is 1.249 mm. It is thinnest near [48.3, 61, 9.2] mm.
+CHECK min_wall >= 1.2 mm: passes. It is 1.6 mm. It is thinnest near [27, 13.9, 23] mm.

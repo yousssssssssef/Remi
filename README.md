@@ -69,6 +69,12 @@ CSV templates and all-or-nothing import instructions are in [backend/data/README
 - GraphQL operations and payload examples: [backend/GRAPHQL_ENDPOINTS.md](backend/GRAPHQL_ENDPOINTS.md)
 - Architecture and database migrations: [backend/prisma/migrations](backend/prisma/migrations)
 
-## Hardware microphone prototype
+## Remi handheld hardware
 
-The ESP32-CAM + INMP441 recording experiment is working as of 22 November 2026. See [hardware documentation](hardware/README.md) for the exact firmware, wiring, upload procedure, audio-quality experiments and voice-to-text architecture. Speech-to-text and kitchen voice actions remain planned.
+The [hardware handbook](hardware/pcb-v42/IMPLEMENTATION.md) covers the single-sided carrier, wired camera, audio, battery path and printed housing. The current design is a prototype awaiting first-article checks.
+
+[Design and fabrication files](hardware/pcb-v42/README.md) · [Printable handbook](hardware/pcb-v42/Remi-hardware.pdf) · [Egyptian parts guide](hardware/pcb-v42/egypt/Remi-EG.html) · [3D enclosure](hardware/pcb-v42/case/) · [Firmware](hardware/firmware/Remi_Device/)
+
+### Earlier microphone prototype
+
+The ESP32-CAM + INMP441 recording experiment is working as of 22 November 2026. See [hardware documentation](hardware/README.md) for the exact firmware, wiring, upload procedure, audio-quality experiments and voice-to-text architecture. For subsequent S3 work, see the [voice architecture](hardware/docs/voice-architecture.md) and [device firmware](hardware/firmware/Remi_Device/).

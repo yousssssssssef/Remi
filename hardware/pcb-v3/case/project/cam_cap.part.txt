@@ -1,0 +1,11 @@
+partdown 2
+part "Camera capacitor" {
+  material "Aluminum can" (density: 0.002 g/mm3)
+  color "#4a63c8"
+  bought
+  designation "220 uF electrolytic capacitor, 10 V, 6.3 x 11 mm (to buy)"
+  // Lies above the camera board, soldered across its 5V and GND pins
+  sketch can on yz(28) { outline = circle(d: 6.3, center: [-6.3, -1.1]) }
+  body = extrude(can, 11)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,14 @@
+partdown 2
+part "Power switch" {
+  material "PETG"
+  color "#50545e"
+  bought
+  designation "5.8 x 5.8 mm latching push switch (to buy)"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(-8.9) { outline = rect(5.8, 7.2, center: [42.3, 82.3], corner: 0.3) }
+  body = extrude(plan, 5.8)
+  sketch tip_plan on body.back { outline = circle(d: 2.6, center: [-42.3, -5.7]) }
+  tip = extrude(tip_plan, 4.2)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

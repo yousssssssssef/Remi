@@ -1,0 +1,14 @@
+partdown 2
+part "Camera lens" {
+  material "PETG"
+  color "#2b2e36"
+  bought
+  designation "OV2640 lens that comes with the ESP32-CAM"
+  // rough: size from seller listings, so measure yours
+
+  sketch block_plan on yz(22.5) { outline = polygon([[-24.845, -4.461], [-22.108, 3.057], [-25.867, 4.425], [-28.603, -3.093]]) }
+  block = extrude(block_plan, 8)
+  sketch barrel_plan on place(origin: [26.5, -27.188, 0.649], z: [0, -0.93969, 0.34202], x: [1, 0, 0]) { outline = circle(d: 6.4) }
+  barrel = extrude(barrel_plan, 2.2)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

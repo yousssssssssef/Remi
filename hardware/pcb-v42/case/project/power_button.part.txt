@@ -1,0 +1,11 @@
+partdown 2
+part "Power button" {
+  material "PETG"
+  color "#F8E45C"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "MJF"), material "PA12"
+  sketch plan on xz(-90.3) { outline = circle(d: 4.2, center: [42.3, -5.7]) }
+  stem = extrude(plan, 3.1, down: true)
+  soft_end = fillet(edges(stem.back), 0.6)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

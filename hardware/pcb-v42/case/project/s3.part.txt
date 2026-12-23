@@ -1,0 +1,34 @@
+partdown 2
+part "ESP32-S3 board" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#646a75"
+  bought
+  designation "ESP32-S3 N16R8 development board, two USB-C"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(2.2) { outline = rect(28, 56.2, center: [14.8, 60.4], corner: 1) }
+  pcb = extrude(plan, 1.6)
+  // Pins reach through the board to the solder side
+  sketch pin_plan on xy(-1.4) { outline = repeat(circle(d: 0.7), at: row(from: [27.5, 33.58], to: [27.5, 86.92], count: 22)) + repeat(circle(d: 0.7), at: row(from: [2.1, 33.58], to: [2.1, 86.92], count: 22)) }
+  pins = extrude(pin_plan, 5.6)
+  // Radio module and its printed antenna at the lower end
+  sketch radio on pcb.top { outline = rect(18, 25.5, center: [14.8, 37.75]) }
+  module = extrude(radio, 0.8)
+  sketch can on module.top { outline = rect(15.8, 17.6, center: [14.8, 41.25], corner: 0.6) }
+  shield = extrude(can, 2.4)
+  sketch aerial on module.top { outline = stroke([[7, 26], [7, 32], [9.5, 32], [9.5, 28.5], [12, 28.5], [12, 32], [14.5, 32], [14.5, 28.5], [17, 28.5], [17, 32], [19.5, 32], [19.5, 28.5], [22.5, 28.5]], width: 0.6) }
+  antenna = extrude(aerial, 0.1)
+  // Two USB-C sockets at the top edge
+  sketch usb on xz(-81.9) { outline = rect(9, 3.2, center: [8.4, 5.35], corner: 1.5) + rect(9, 3.2, center: [21.2, 5.35], corner: 1.5) }
+  sockets = extrude(usb, 7.4, down: true)
+  sketch mouths on sockets.back { outline = rect(8.2, 2.4, center: [-8.4, 5.35], corner: 1.15) + rect(8.2, 2.4, center: [-21.2, 5.35], corner: 1.15) }
+  mouth = cut(mouths, depth: 5)
+  // Buttons and chips between the sockets and the module
+  sketch keys on pcb.top { outline = rect(3.4, 4, center: [6, 77]) + rect(3.4, 4, center: [23.6, 77]) + rect(5, 5, center: [14.8, 70], corner: 0.3) + rect(3.6, 6, center: [21, 62]) + rect(3, 3, center: [8.5, 63]) }
+  chips = extrude(keys, 1.3)
+  color sockets "#c9cdd2"
+  color shield "#c9cdd2"
+  color antenna "#e6bb4a"
+  color pins "#e6bb4a"
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

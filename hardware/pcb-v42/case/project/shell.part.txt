@@ -1,0 +1,57 @@
+partdown 2
+part "Front shell" {
+  material "PETG"
+  color "#f3f0e6"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "MJF"), material "PA12"
+  param wall: length = 1.9 in 1.6..3 "Wall"
+  param face_z: length = 16.6 in 16.6..20 "Height of the face"
+  // why: 0.9 mm of room round the board on every side
+  let w = 54.8 + 2 * wall
+  let h = 121.9 + 2 * wall
+  sketch plan on xy(-10.3) { outline = rect(w, h, center: [26.5, 29.95], corner: 5 + wall) }
+  body = extrude(plan, face_z + 10.3)
+  // why: the face is thicker, so 1.4 mm stays behind the glass
+  // One soft edge all round the face
+  soft_face = fillet(edges(body.top, body.sides), 3)
+  hollow = shell(open: body.bottom, wall: wall, except: [[body.top, wall + 0.7]])
+  // A shallow seat for the glass, then the window behind it
+  sketch pane on xy(face_z) { outline = rect(43.4, 59.4, center: [26.5, 59.2], corner: 6.2) }
+  glass_seat = cut(pane, depth: 1.2)
+  sketch window_plan on xy(face_z) { outline = rect(34.6, 47, center: [26.5, 58.2], corner: 1) }
+  window = cut(window_plan, depth: 6)
+  // Recess behind the dial for the raised encoder. Leave a 2 mm face.
+  sketch recess_plan on xy(face_z - 2) { outline = rect(15, 16, center: [26.5, 12.5], corner: 1) }
+  recess = cut(recess_plan, depth: 1.5)
+  sketch knob_plan on xy(face_z) { outline = circle(d: 7.8, center: [26.5, 12.5]) }
+  knob_hole = cut(knob_plan, depth: 6)
+  sketch mic_plan on xy(face_z) { outline = circle(d: 1.6, center: [7.5, 15]) }
+  mic_hole = cut(mic_plan, depth: 6)
+  // Openings for the USB sockets and the power button, at the top
+  sketch usb_plan on xz(-88) { outline = rect(24, 6.4, center: [14.8, 5.35], corner: 3.1) + rect(12, 6.4, center: [42.3, 5.75], corner: 3.1) + circle(d: 4.8, center: [42.3, -5.7]) }
+  usb = cut(usb_plan, depth: 8)
+  // Holder that aims the camera 20 degrees toward the user, with a sunk seat for the window
+  sketch holder_plan on yz(8.5) { outline = polygon([[-27.382, -5.878], [-23.141, 5.774], [-31.9, 8.39], [-31.9, -4.202]]) }
+  holder = extrude(holder_plan, 36)
+  sketch pocket_plan on yz(42.7) { outline = polygon([[-31.299, -2.75], [-28.152, 5.895], [-29.327, 6.323], [-36, 6.323], [-36, -2.323], [-32.473, -2.323]]) }
+  pocket = cut(pocket_plan, depth: 32.4)
+  sketch eye_plan on yz(30.7) { outline = polygon([[-23.862, -4.978], [-21.023, 2.822], [-29.481, 5.9], [-32.319, -1.9]]) }
+  eye = cut(eye_plan, depth: 8.4)
+  // why: the solid parts between keep the lights from shining into the lens
+  sketch left_plan on yz(16.6) { outline = polygon([[-22.99, -2.582], [-21.896, 0.425], [-30.353, 3.504], [-31.447, 0.496]]) }
+  left_light = cut(left_plan, depth: 3.2)
+  sketch right_plan on yz(39.6) { outline = polygon([[-22.99, -2.582], [-21.896, 0.425], [-30.353, 3.504], [-31.447, 0.496]]) }
+  right_light = cut(right_plan, depth: 3.2)
+  // Speaker grille, the same size as the knob above it
+  grille = hole(body.top, at: spread(circle(d: 25, center: [26.5, -15.5]), step: 2.7, margin: 0.5, stagger: true), d: 1.4, depth: 3)
+  // Posts that hold the board, for M2 screws
+  sketch post_plan on xy(1.7) { outline = repeat(circle(d: 4.2), at: [[5, 5], [48, 5], [49.6, 59.3]]) }
+  posts = extrude(post_plan, face_z - 3.2)
+  post_holes = hole(posts.bottom, at: [[5, -5], [48, -5], [49.6, -59.3]], d: 1.7, depth: 9)
+  // Two posts in the lower corners take the back cover's screws
+  sketch corner_plan on xy(-9) { outline = circle(d: 5, center: [2.6, -27.6]) + circle(d: 5, center: [50.4, -27.6]) }
+  corner_posts = extrude(corner_plan, face_z + 7.5)
+  corner_holes = hole(corner_posts.bottom, at: [[2.6, 27.6], [50.4, 27.6]], d: 1.7, depth: 9)
+  frame print_bed = place(origin: [26.5, 45, face_z], z: [0, 0, 1])
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

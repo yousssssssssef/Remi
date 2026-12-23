@@ -1,0 +1,29 @@
+Ref,Qty,Part,Fit and selection
+PCB,1,Remi V4.2 carrier,53 × 90 × 1.6 mm FR4 • bottom copper only
+S3,1,ESP32-S3 N16R8 dual USB-C,2 × 22 pins • 25.4 mm rows • 28 × 63.5 mm
+TFT,1,ST7735S 1.8 inch 128 × 160,34 × 58 mm • 8 wires • 3.3 V backlight rated
+MIC,1,INMP441 I²S breakout,6 terminals • verify port and terminal pattern
+AMP,1,MAX98357A mono breakout,18 × 19 mm • 7 pins • omit screw terminal
+SPK,1,8 ohm speaker • 1–2 W,28 mm diameter • under 5.5 mm deep
+ENC,1,KY-040 encoder with push,25 × 18 mm • 6 mm D shaft • 5 pins
+CAM,1,AI Thinker ESP32-CAM,Include OV2640 with flex • no microSD
+CHG,1,TP4056 USB-C with protection,17.2 × 28 mm • verify 4 outputs and charge rate
+BOOST,1,MT3608 adjustable converter,16.2 × 36 mm • set to 5.0 V before connection
+SW,1,5.8 mm latching push switch,COM and NO • verify DC current rating
+BAT,1,1S LiPo 3.7 V • 1000 mAh,30 × 48 × 6 mm nominal • verify limits and plug
+C1,1,470 µF 6.3 V polymer radial,8 × 8 mm • 3.5 mm pitch • check polarity
+C2,1,100 nF X7R 16 V,1206 • rear of carrier
+C3,1,220 µF 10 V electrolytic,6.3 × 11 mm • across CAM power
+R1,1,1 kΩ resistor,1206 • Q1 base
+R2 / R3,2,100 Ω resistor,1206 • one per scan LED
+Q1,1,MMBT3904 NPN,SOT-23 • 1 base / 2 emitter / 3 collector
+L1 / L2,2,White diffused LED 3 mm,Verify rated current with 100 Ω at 5 V
+Pins,1 set,2.54 mm straight headers,44 + 7 + 5 positions and 4 individual CHG legs
+Wire,1 set,Flexible wire and mating cell plug,~2 m signal wire • mic OD ≤0.85 mm • rate power separately
+Fixing,1 set,Insulation and mounting tape,Polyimide / heat shrink / mounting tape ≤0.5 mm
+Case,1 set,Printed enclosure and dial,Front / back / barrier / spacers / cap / button per 3MF
+Cover,1,Front acrylic 43 × 59 × 1.2 mm,R6 corners • 28.6 × 35.6 mm clear area
+Window,1,Clear scan window,32 × 8.8 × 1.2 mm • check optical clearance
+Mount,1,Adhesive magnet ring,54 mm OD × 46 mm ID × 0.8 mm
+Screws,4,M2 × 8 mm,Two board and two back • check head and depth
+Screw,1,M2 × 20 mm countersunk,Upper back • check depth and clearance

@@ -1,12 +1,15 @@
 #pragma once
 // Pick the board Remi runs on. The ESP32-S3 is the full build: screen, knob, speaker, microphone and voice, with an
-// ESP32-CAM (firmware/Remi_Cam) as its wireless camera. An ESP32-S3 target selects it by itself.
+// ESP32-CAM (firmware/Remi_Cam_Wired) as its SPI camera. An ESP32-S3 target selects it by itself.
 // DevKit is the older ESP32 build: screen, rotary encoder and speaker.
 // The ESP32-CAM build keeps today's TFT wiring and has no free pins for the encoder or speaker,
-// so it is navigated from the Serial Monitor instead (a = left, d = right, s = press, b = hold, c = colour test, t = 10 s test tone).
+// so it is navigated from the Serial Monitor instead (a = left, d = right, s = press, b = back, c = colour test, t = 10 s test tone).
 #define REMI_DEVKIT 1
 #define REMI_ESP32_CAM 2
 #define REMI_ESP32_S3 3
+#if __has_include(<sdkconfig.h>)
+#include <sdkconfig.h>  // says which chip this is, whatever was included before
+#endif
 #ifndef REMI_BOARD
 #ifdef CONFIG_IDF_TARGET_ESP32S3
 #define REMI_BOARD REMI_ESP32_S3
@@ -43,6 +46,9 @@ constexpr int8_t PIN_ENC_A = 17, PIN_ENC_B = 18, PIN_ENC_SW = 8;           // KY
 constexpr int8_t PIN_TFT_CS = 9, PIN_TFT_RST = 10, PIN_TFT_DC = 11, PIN_TFT_MOSI = 12, PIN_TFT_SCK = 13;  // CS, RESET, A0, SDA, SCK
 constexpr float MIC_GAIN = 4.f;              // the bench-tested gain; raise it if the listening bars barely move
 constexpr float SPEAKER_VOLUME = 0.5f;       // 0..1; loud peaks on USB power can brown out the board
+// Wired camera (firmware/Remi_Cam_Wired) on the right header. 0 = the Wi-Fi camera (firmware/Remi_Cam) instead.
+#define REMI_CAM_WIRED 1
+constexpr int8_t PIN_CAM_CS = 41, PIN_CAM_CLK = 42, PIN_CAM_DATA = 2, PIN_CAM_CMD = 1;  // CAM IO15, IO14, IO2, U0R
 #define REMI_SPI_HOST FSPI
 #else
 #error "Unknown REMI_BOARD"
@@ -51,5 +57,5 @@ constexpr float SPEAKER_VOLUME = 0.5f;       // 0..1; loud peaks on USB power ca
 constexpr uint8_t TFT_ROTATION = 0;          // picture upside down? Set 2
 constexpr uint32_t TFT_SPI_HZ = 16000000;   // lower to 8 MHz if long jumpers give coloured noise
 constexpr int ENC_STEPS_PER_DETENT = 4;      // KY-040: 4 quarter-steps per click (see HardwareExp rotary guide)
-constexpr uint32_t LONG_PRESS_MS = 600;
+constexpr uint32_t TALK_HOLD_MS = 350;       // hold the knob this long to talk; let go to send
 constexpr uint32_t REFRESH_EVERY_MS = 60000; // Home/list/ideas background sync

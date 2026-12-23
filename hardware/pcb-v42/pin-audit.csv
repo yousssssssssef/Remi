@@ -1,0 +1,113 @@
+Carrier ID,Terminal / S3 GPIO,Net,Front X mm,Front Y mm,Drill mm,Assembly,"Same bare copper, excluding self"
+S3.0,GND,GND,27.5,86.92,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+S3.1,5V,5V,27.5,84.38,1.0,insert from front,BOOST.5V CAM.5V R2.2 R3.2 TP.5V
+S3.3,13,SCK,27.5,79.3,1.0,insert from front,TFT.SCK
+S3.4,12,SDA,27.5,76.76,1.0,insert from front,TFT.SDA
+S3.5,11,A0,27.5,74.22,1.0,insert from front,TFT.A0
+S3.6,10,RST,27.5,71.68,1.0,insert from front,TFT.RST
+S3.7,9,CS,27.5,69.14,1.0,insert from front,TFT.CS
+S3.10,8,SW,27.5,61.52,1.0,insert from front,KNOB.SW
+S3.11,18,DT,27.5,58.98,1.0,insert from front,KNOB.DT
+S3.12,17,CLK,27.5,56.44,1.0,insert from front,KNOB.CLK
+S3.13,16,DIN,27.5,53.9,1.0,insert from front,AMP.DIN
+S3.14,15,BCLK,27.5,51.36,1.0,insert from front,AMP.BCLK
+S3.15,7,LRC,27.5,48.82,1.0,insert from front,AMP.LRC
+S3.16,6,MSD,27.5,46.28,1.0,insert from front,MIC.MSD
+S3.17,5,MWS,27.5,43.74,1.0,insert from front,MIC.MWS
+S3.18,4,MSCK,27.5,41.2,1.0,insert from front,MIC.MSCK
+S3.20,3V3,3V3,27.5,36.12,1.0,insert from front,TFT.3V3 TFT.LED TP.3V3
+S3.21,3V3,3V3,27.5,33.58,1.0,insert from front,AMP.3V3 C1.+ C2.1 KNOB.3V3 MIC.3V3
+S3.b0,GND,GND,2.1,86.92,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b1 S3.b21 TFT.GND TP.GND
+S3.b1,GND,GND,2.1,84.38,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b21 TFT.GND TP.GND
+S3.b2,19,nc_b2,2.1,81.84,1.0,"isolated land, no external jumper",
+S3.b3,20,nc_b3,2.1,79.3,1.0,"isolated land, no external jumper",
+S3.b4,21,nc_b4,2.1,76.76,1.0,"isolated land, no external jumper",
+S3.b5,47,nc_b5,2.1,74.22,1.0,"isolated land, no external jumper",
+S3.b6,48,nc_b6,2.1,71.68,1.0,"isolated land, no external jumper",
+S3.b7,45,nc_b7,2.1,69.14,1.0,"isolated land, no external jumper",
+S3.b8,0,nc_b8,2.1,66.6,1.0,"isolated land, no external jumper",
+S3.b9,35,nc_b9,2.1,64.06,1.0,"isolated land, no external jumper",
+S3.b10,36,nc_b10,2.1,61.52,1.0,"isolated land, no external jumper",
+S3.b11,37,nc_b11,2.1,58.98,1.0,"isolated land, no external jumper",
+S3.b12,38,nc_b12,2.1,56.44,1.0,"isolated land, no external jumper",
+S3.b13,39,nc_b13,2.1,53.9,1.0,"isolated land, no external jumper",
+S3.b14,40,nc_b14,2.1,51.36,1.0,"isolated land, no external jumper",
+S3.b15,41,CCS,2.1,48.82,1.0,insert from front,CAM.CCS
+S3.b16,42,CCLK,2.1,46.28,1.0,insert from front,CAM.CCLK
+S3.b17,2,CDAT,2.1,43.74,1.0,insert from front,CAM.CDAT
+S3.b18,1,CCMD,2.1,41.2,1.0,insert from front,CAM.CCMD
+S3.b19,RX,nc_b19,2.1,38.66,1.0,"isolated land, no external jumper",
+S3.b20,TX,nc_b20,2.1,36.12,1.0,"isolated land, no external jumper",
+S3.b21,GND,GND,2.1,33.58,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 TFT.GND TP.GND
+TFT.GND,GND,GND,31.6,86.92,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TP.GND
+TFT.LED,LED,3V3,31.6,84.38,1.0,insert from front,S3.20 TFT.3V3 TP.3V3
+TFT.3V3,3V3,3V3,31.6,81.84,1.0,insert from front,S3.20 TFT.LED TP.3V3
+TFT.SCK,SCK,SCK,31.6,79.3,1.0,insert from front,S3.3
+TFT.SDA,SDA,SDA,31.6,76.76,1.0,insert from front,S3.4
+TFT.A0,A0,A0,31.6,74.22,1.0,insert from front,S3.5
+TFT.RST,RST,RST,31.6,71.68,1.0,insert from front,S3.6
+TFT.CS,CS,CS,31.6,69.14,1.0,insert from front,S3.7
+AMP.LRC,LRC,LRC,35.2,50.4,1.0,insert from front,S3.15
+AMP.BCLK,BCLK,BCLK,35.2,47.86,1.0,insert from front,S3.14
+AMP.DIN,DIN,DIN,35.2,45.32,1.0,insert from front,S3.13
+AMP.GAIN,GAIN,GAIN,35.2,42.78,1.0,"isolated land, no external jumper",
+AMP.SD,SD,SD,35.2,40.24,1.0,"isolated land, no external jumper",
+AMP.GND,GND,GND,35.2,37.7,1.0,insert from front,BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+AMP.3V3,3V3,3V3,35.2,35.16,1.0,insert from front,C1.+ C2.1 KNOB.3V3 MIC.3V3 S3.21
+MIC.3V3,3V3,3V3,30.65,28.0,1.0,insert from front,AMP.3V3 C1.+ C2.1 KNOB.3V3 S3.21
+MIC.GND,GND,GND,32.65,28.0,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+MIC.LR,LR,GND,34.65,28.0,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+MIC.MSCK,MSCK,MSCK,36.65,28.0,1.0,insert from front,S3.18
+MIC.MWS,MWS,MWS,38.65,28.0,1.0,insert from front,S3.17
+MIC.MSD,MSD,MSD,40.65,28.0,1.0,insert from front,S3.16
+KNOB.CLK,CLK,CLK,39.5,17.58,1.0,insert from front,S3.12
+KNOB.DT,DT,DT,39.5,15.04,1.0,insert from front,S3.11
+KNOB.SW,SW,SW,39.5,12.5,1.0,insert from front,S3.10
+KNOB.3V3,3V3,3V3,39.5,9.96,1.0,insert from front,AMP.3V3 C1.+ C2.1 MIC.3V3 S3.21
+KNOB.GND,GND,GND,39.5,7.42,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+CHG.GND,GND,GND,35.3,63.5,1.0,insert from front,AMP.GND BOOST.GND C1.- C2.2 CAM.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+CHG.BAT-,BAT-,BAT-,37.84,63.5,1.0,insert from front,PWR.BAT-
+CHG.BAT+,BAT+,BAT+,46.76,63.5,1.0,insert from front,PWR.BAT+
+CHG.OUT+,OUT+,OUT+,49.3,63.5,1.0,insert from front,PWR.OUT+
+PWR.GND,GND,GND,35.3,60.0,1.2,spare protected return,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+PWR.BAT-,BAT-,BAT-,38.8,60.0,1.2,insert from front,CHG.BAT-
+PWR.BAT+,BAT+,BAT+,42.3,60.0,1.2,insert from front,CHG.BAT+
+PWR.OUT+,OUT+,OUT+,45.8,60.0,1.2,insert from front,CHG.OUT+
+BOOST.5V,5V,5V,35.0,80.0,1.2,prewire from rear under CHG,CAM.5V R2.2 R3.2 S3.1 TP.5V
+BOOST.GND,GND,GND,38.0,80.0,1.2,prewire from rear under CHG,AMP.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+IN.SW2,SW2,VSW,40.6,68.0,1.2,prewire from rear under CHG,IN.IN+
+IN.IN+,IN+,VSW,40.6,71.5,1.2,prewire from rear under CHG,IN.SW2
+IN.IN-,IN-,GND,40.6,75.0,1.2,prewire from rear under CHG,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+CAM.CCMD,CCMD,CCMD,6.6,34.2,0.8,prewire from rear under S3,S3.b18
+CAM.CDAT,CDAT,CDAT,8.4,34.2,0.8,prewire from rear under S3,S3.b17
+CAM.CCLK,CCLK,CCLK,10.2,34.2,0.8,prewire from rear under S3,S3.b16
+CAM.CCS,CCS,CCS,13.94,34.2,0.8,prewire from rear under S3,S3.b15
+CAM.GND,GND,GND,12.06,34.2,1.0,prewire from rear under S3,AMP.GND BOOST.GND C1.- C2.2 CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+CAM.5V,5V,5V,22.6,34.2,1.0,prewire from rear under S3,BOOST.5V R2.2 R3.2 S3.1 TP.5V
+LT.13,13,LIT,15.25,36.7,0.8,prewire from rear under S3,R1.1
+LT.L-,L-,LK,17.2,36.7,0.8,prewire from rear under S3,Q1.C
+LT.L2,L2,LA2,19.15,36.7,0.8,prewire from rear under S3,R2.1
+LT.L1,L1,LA1,21.1,36.7,0.8,prewire from rear under S3,R3.1
+R1.1,1,LIT,15.25,40.0,0,rear SMD,LT.13
+R1.2,2,LB,15.25,43.1,0,rear SMD,Q1.B
+R2.1,1,LA2,19.15,40.0,0,rear SMD,LT.L2
+R2.2,2,5V,19.15,43.1,0,rear SMD,BOOST.5V CAM.5V R3.2 S3.1 TP.5V
+R3.1,1,LA1,21.1,40.0,0,rear SMD,LT.L1
+R3.2,2,5V,21.1,43.1,0,rear SMD,BOOST.5V CAM.5V R2.2 S3.1 TP.5V
+Q1.B,B,LB,15.25,47.0,0,rear SMD,R1.2
+Q1.E,E,GND,17.15,47.0,0,rear SMD,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+Q1.C,C,LK,16.2,44.9,0,rear SMD,LT.L-
+C1.+,+,3V3,47.022,26.984,1.0,insert from front,AMP.3V3 C2.1 KNOB.3V3 MIC.3V3 S3.21
+C1.-,-,GND,45.678,30.216,1.0,insert from front,AMP.GND BOOST.GND C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+TP.3V3,3V3,3V3,24.6,63,0,probe only,S3.20 TFT.3V3 TFT.LED
+TP.5V,5V,5V,22.8,59,0,probe only,BOOST.5V CAM.5V R2.2 R3.2 S3.1
+TP.GND,GND,GND,20.8,55,0,probe only,AMP.GND BOOST.GND C1.- C2.2 CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND
+C2.1,1,3V3,37.9,35.16,0,rear SMD,AMP.3V3 C1.+ KNOB.3V3 MIC.3V3 S3.21
+C2.2,2,GND,37.9,38.26,0,rear SMD,AMP.GND BOOST.GND C1.- CAM.GND CHG.GND IN.IN- KNOB.GND MIC.GND MIC.LR PWR.GND Q1.E S3.0 S3.b0 S3.b1 S3.b21 TFT.GND TP.GND
+S3 clearance,14,,27.5,81.84,1.0,no solder,
+S3 clearance,46,,27.5,66.6,1.0,no solder,
+S3 clearance,3,,27.5,64.06,1.0,no solder,
+S3 clearance,RST,,27.5,38.66,1.0,no solder,
+mount,,,5.0,5.0,2.2,no solder,
+mount,,,48.0,5.0,2.2,no solder,
+mount,,,49.6,59.3,2.2,no solder,

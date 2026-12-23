@@ -1,0 +1,10 @@
+partdown 2
+part "Magnet ring" {
+  material "N52 magnet" (density: 0.0075 g/mm3)
+  color "#c9cdd2"
+  bought
+  designation "Magnet ring for phone cases, sticky-backed, 54 x 46 x 0.8 mm (to buy)"
+  sketch plan on xy(-12.1) { outline = circle(d: 54, center: [26.5, 29.95]) - circle(d: 46, center: [26.5, 29.95]) }
+  magnet = extrude(plan, 0.75)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

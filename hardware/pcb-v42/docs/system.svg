@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 406" role="img" aria-labelledby="name">
+<title id="name">Remi interfaces and power distribution. GPIO numbers refer to the S3.</title>
+<style>text{font:15px Arial,sans-serif;fill:#16384a;text-anchor:middle}.h{font-weight:bold;font-size:17px}.s{font-size:13px}.w{fill:white}.p{fill:#fff2d9;stroke:#eab458}.b{fill:#e4f4ef;stroke:#85bbac}.l{fill:none;stroke:#378879;stroke-width:2.5}.v{fill:none;stroke:#bd6a17;stroke-width:2.5}</style>
+<rect width="800" height="406" fill="#f8fbfa" rx="12"/>
+<path class="v" d="M149 48H183M334 48H368M463 48H496M633 48H667M732 77V102H400V139"/>
+<path class="l" d="M207 151H262M207 237H262M207 323H262M538 151H593M538 237H593M538 323H593"/>
+<g class="p"><rect x="14" y="17" width="135" height="60" rx="8"/><rect x="183" y="17" width="151" height="60" rx="8"/><rect x="368" y="17" width="95" height="60" rx="8"/><rect x="496" y="17" width="137" height="60" rx="8"/><rect x="667" y="17" width="119" height="60" rx="8"/></g>
+<text x="82" y="41" class="h">LiPo 1S</text><text x="82" y="61">B+ / B−</text><text x="258" y="41" class="h">TP4056</text><text x="258" y="61">Protected OUT+</text><text x="415" y="41" class="h">Switch</text><text x="415" y="61">COM / NO</text><text x="565" y="41" class="h">MT3608</text><text x="565" y="61">Adjust to 5.0 V</text><text x="726" y="41" class="h">5 V rail</text><text x="726" y="61">S3 / CAM / LEDs</text>
+<g class="b"><rect x="14" y="119" width="193" height="65" rx="8"/><rect x="14" y="205" width="193" height="65" rx="8"/><rect x="14" y="291" width="193" height="65" rx="8"/><rect x="593" y="119" width="193" height="65" rx="8"/><rect x="593" y="205" width="193" height="65" rx="8"/><rect x="593" y="291" width="193" height="65" rx="8"/></g>
+<rect x="262" y="119" width="276" height="237" rx="10" fill="#15394b"/>
+<text x="400" y="169" class="w h">ESP32-S3 N16R8</text><text x="400" y="194" class="w">Remi_Device</text><text x="400" y="222" class="w">Display, voice and UI</text><path d="M299 240H501" stroke="#6795a0"/>
+<text x="400" y="268" class="w">3.3 V from both header pins</text><text x="400" y="292" class="w s">TFT + LED backlight</text><text x="400" y="313" class="w s">Mic + amp + encoder</text>
+<text x="110" y="146" class="h">ST7735S</text><text x="110" y="168">SPI · IO13 / 12 / 11 / 10 / 9</text>
+<text x="110" y="232" class="h">HW-040</text><text x="110" y="254">CLK / DT / SW · 17 / 18 / 8</text>
+<text x="110" y="318" class="h">INMP441</text><text x="110" y="340">I²S in · IO4 / 5 / 6</text>
+<text x="690" y="146" class="h">ESP32-CAM</text><text x="690" y="168">SPI in · IO41 / 42 / 2</text>
+<text x="690" y="232" class="h">Camera requests</text><text x="690" y="254">IO1 to CAM RX0</text>
+<text x="690" y="318" class="h">MAX98357A</text><text x="690" y="340">I²S out · IO7 / 15 / 16</text>
+<text x="400" y="387">Common return = protected OUT−. Keep the cell’s B− separate. GPIO numbers refer to the S3.</text>
+</svg>

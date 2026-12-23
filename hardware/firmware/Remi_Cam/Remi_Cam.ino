@@ -1,7 +1,8 @@
 // Remi's wireless camera: an AI Thinker ESP32-CAM that hands pictures to the ESP32-S3 over Wi-Fi.
-//   GET /preview  160x120 RGB565, for the Scan viewfinder      GET /capture  800x600 JPEG, for reading
+//   GET /preview  160x120 RGB565, for the Scan viewfinder      GET /capture  1600x1200 JPEG, for reading
 // Both need the header "X-Remi-Key: <CAM_KEY>". The device finds it as remi-cam.local.
 // The camera runs only while it's being used. Traffic is plain HTTP: keep it on your home Wi-Fi.
+// Scan lights: IO13 drives the transistor that switches both LEDs (docs/s3-build.md), on only while a photo is taken.
 // Build: AI Thinker ESP32-CAM. Wi-Fi and key: secrets.h (copy secrets.example.h).
 #include <ESPmDNS.h>
 #include <WebServer.h>
@@ -11,6 +12,7 @@
 
 static_assert(sizeof(CAM_KEY) > 16, "Set CAM_KEY in secrets.h to at least 16 characters");
 constexpr uint32_t SLEEP_AFTER_MS = 10000;
+constexpr int LIGHT_PIN = 13;  // free because Remi doesn't use the SD card; not a boot pin
 
 WebServer server(80);
 enum class Mode { Off, Preview, Jpeg } mode = Mode::Off;
@@ -30,18 +32,26 @@ bool start(Mode want) {
   c.fb_location = CAMERA_FB_IN_PSRAM;
   c.grab_mode = CAMERA_GRAB_LATEST;
   if (want == Mode::Preview) { c.pixel_format = PIXFORMAT_RGB565; c.frame_size = FRAMESIZE_QQVGA; c.fb_count = 2; }
-  else { c.pixel_format = PIXFORMAT_JPEG; c.frame_size = FRAMESIZE_SVGA; c.jpeg_quality = 12; c.fb_count = 1; }
+  else { c.pixel_format = PIXFORMAT_JPEG; c.frame_size = FRAMESIZE_UXGA; c.jpeg_quality = 12; c.fb_count = 1; }
   if (esp_camera_init(&c) != ESP_OK) return false;
   mode = want;
-  if (want == Mode::Jpeg)
-    for (int i = 0; i < 4; ++i)  // the first frames after a start are dark: let exposure settle
-      if (camera_fb_t *f = esp_camera_fb_get()) esp_camera_fb_return(f);
   return true;
+}
+
+camera_fb_t *takePicture(Mode want) {
+  if (!start(want)) return nullptr;
+  if (want != Mode::Jpeg) return esp_camera_fb_get();
+  digitalWrite(LIGHT_PIN, HIGH);
+  for (int i = 0; i < 4; ++i)  // let exposure settle on the scan lights
+    if (camera_fb_t *f = esp_camera_fb_get()) esp_camera_fb_return(f);
+  camera_fb_t *f = esp_camera_fb_get();
+  digitalWrite(LIGHT_PIN, LOW);
+  return f;
 }
 
 void sendPicture(Mode want, const char *type) {
   if (server.header("X-Remi-Key") != CAM_KEY) { server.send(401, "text/plain", "Wrong camera key"); return; }
-  camera_fb_t *f = start(want) ? esp_camera_fb_get() : nullptr;
+  camera_fb_t *f = takePicture(want);
   if (!f) { server.send(503, "text/plain", "The camera didn't start: check its ribbon cable"); return; }
   server.setContentLength(f->len);
   server.send(200, type, "");
@@ -50,6 +60,8 @@ void sendPicture(Mode want, const char *type) {
 }
 
 void setup() {
+  pinMode(LIGHT_PIN, OUTPUT);
+  digitalWrite(LIGHT_PIN, LOW);
   Serial.begin(115200);
   WiFi.mode(WIFI_STA);
   WiFi.setHostname("remi-cam");

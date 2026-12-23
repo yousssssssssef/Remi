@@ -1,0 +1,11 @@
+partdown 2
+part "Lit window" {
+  material "Acrylic" (density: 0.00119 g/mm3)
+  color "#F2C230"
+  bought
+  designation ""
+  // The clear area of the front glass, showing Remi's screen
+  sketch window on xy(12.95) { outline = rect(28.5, 35.5, center: [26.5, 57.4], corner: 1.6) }
+  pane = extrude(window, 1.15)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

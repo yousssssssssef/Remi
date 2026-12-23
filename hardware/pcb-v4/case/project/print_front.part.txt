@@ -1,0 +1,11 @@
+partdown 2
+part "Front print" {
+  material "PETG"
+  color "#fffdf4"
+  bought
+  designation ""
+  // Drawn thicker than the real layer, so it shows
+  sketch art on xy(1.6) { outline = import("print_front.svg") }
+  layer = extrude(art, 0.05)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,14 @@
+53.0 x 90.0 mm, 102 pads, minimum copper gap 0.300, smallest ring 0.25, track width 0.45, minimum track gap 0.810 mm
+remi-B_Cu.gbr differs from the design by 0.0 mm2
+remi-F_Silkscreen.gbr differs from the design by 0.0 mm2
+remi-B_Mask.gbr differs from the design by 0.0 mm2
+remi-F_Mask.gbr differs from the design by 0.0 mm2
+remi-B_Silkscreen.gbr differs from the design by 0.0 mm2
+All checks pass
+PASS · 97 holes · one bottom copper layer · perimeter and antenna window
+PASS · 46 independent copper regions · 102 pads · no shorts, opens or islands
+PASS · minimum copper gap 0.300 mm · profile clearance 0.600 mm
+PASS · ground connectivity retained after 0.20 mm geometric erosion
+Gerber ZIP SHA-256 96ec59fad34d6c9e35cba5d9a7094ad06101d81903dd1866c2dd17ce31dca3ed
+PASS 97 drills, 25.4 mm S3 rows, 3 posts, 19 wire pads, minimum opening margin 0.70 mm
+No errors detected in compressed data of case/remi.3mf.

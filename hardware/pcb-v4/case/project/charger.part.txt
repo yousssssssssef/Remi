@@ -1,0 +1,22 @@
+partdown 2
+part "Battery charger" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#2f7fc4"
+  bought
+  designation "TP4056 USB-C charger module with battery protection"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(3) { outline = rect(17, 27.6, center: [42.3, 75.5], corner: 0.4) }
+  pcb = extrude(plan, 1.2)
+  sketch leg_plan on xy(-1) { outline = repeat(circle(d: 0.9), at: [[35.3, 63.5], [38.8, 63.5], [45.8, 63.5], [49.3, 63.5]]) }
+  legs = extrude(leg_plan, 4.8)
+  sketch usb on xz(-82.4) { outline = rect(9, 3.2, center: [42.3, 5.75], corner: 1.5) }
+  socket = extrude(usb, 7.2, down: true)
+  sketch mouth_plan on socket.back { outline = rect(8.2, 2.4, center: [-42.3, 5.75], corner: 1.15) }
+  mouth = cut(mouth_plan, depth: 5)
+  sketch chip_plan on pcb.top { outline = rect(4, 5, center: [42.3, 75]) + rect(3, 3, center: [38.5, 68]) + rect(3, 3, center: [46, 68]) }
+  chips = extrude(chip_plan, 1.2)
+  color socket "#c9cdd2"
+  color legs "#e6bb4a"
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

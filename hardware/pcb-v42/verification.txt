@@ -1,0 +1,63 @@
+53.0 x 90.0 mm, 105 pads, minimum copper gap 0.300, smallest ring 0.25, track width 0.45, minimum track gap 0.810 mm
+remi-B_Cu.gbr differs from the design by 0.0 mm2
+remi-F_Silkscreen.gbr differs from the design by 0.0 mm2
+remi-B_Mask.gbr differs from the design by 0.0 mm2
+remi-F_Mask.gbr differs from the design by 0.0 mm2
+remi-B_Silkscreen.gbr differs from the design by 0.0 mm2
+All checks pass
+PASS · 98 holes · one bottom copper layer · perimeter and antenna window
+PASS · 48 independent copper regions · 105 pads · no shorts, opens or islands
+PASS · minimum copper gap 0.300 mm · profile clearance 0.600 mm
+PASS · ground connectivity retained after 0.20 mm geometric erosion
+Gerber ZIP SHA-256 fed05b3415a7a2d6cf452c4d3903420ec3611ab74e73889272d1cef9627cb7a3
+PASS 105 rear lands fully open in mask, no silk over mask openings, no screw overlap at 4.8 mm head OD
+33 wire holes including spare PWR.GND. Prewire these 15 from rear: BOOST.5V BOOST.GND IN.SW2 IN.IN+ IN.IN- CAM.CCMD CAM.CDAT CAM.CCLK CAM.CCS CAM.GND CAM.5V LT.13 LT.L- LT.L2 LT.L1
+PASS S3 44 positions and AMP, KNOB, CHG, PWR, MIC, TFT carrier orders. CAD artwork matches.
+NOT BENCH TESTED. Module dimensions, polarity, harness routing, operating current and USB isolation need physical verification.
+PASS 98 drills, 25.4 mm S3 rows, 3 posts, 19 wire pads, minimum opening margin 0.70 mm
+PASS 6 microphone leads, 3 mm access diameter, 0.83 mm minimum pad-to-body gap, 5.60 mm pad-to-encoder gap
+PASS six separate leads to six microphone terminals, including L/R
+fit-blank [89.99, 53.0, 1.6] mm 7600 facets, 0 unpaired or nonmanifold edges, genus 99
+knob [25.0, 25.0, 8.0] mm 3218 facets, 0 unpaired or nonmanifold edges, genus 0
+shell [125.7, 58.6, 26.9] mm 12626 facets, 0 unpaired or nonmanifold edges, genus 82
+PASS 3MF archive, six parts
+CHECK no_collisions(sweep: []): passes.
+GAP to back (body 1): 0.643 mm at [-25.29, 41.27, -8.86] mm
+GAP to barrier (body 2): 0.8 mm at [-20.92, 18.94, -3.5] mm
+GAP to booster (body 0): 3.026 mm at [4.39, -2.1, -8.06] mm
+GAP to cam_cable (body 3): 5.301 mm at [-22.5, -4.6, -5] mm
+GAP to back (body 0): 0.6 mm at [22.95, -19.4, -9.8] mm
+GAP to barrier (body 1): 1.3 mm at [16.14, -8.17, -4] mm
+GAP to barrier (body 0): 0.4 mm at [-13.69, -42.71, -3.1] mm
+GAP to spacers (body 1): 1.513 mm at [-19.72, -37.78, -3.1] mm
+GAP to s3 (body 1): 0.5 mm at [-24.32, -6.6, -1.9] mm
+GAP to light_parts (body 0): 0.65 mm at [-11.75, 0.3, -1.9] mm
+GAP to shell (body 7): 0.356 mm at [-2.9, -30.54, 16.6] mm
+GAP to lead_gnd (body 2): 1.525 mm at [-8, -23.5, 4.14] mm
+GAP to lead_vcc (body 1): 1.526 mm at [-8, -23.5, 3.2] mm
+GAP to lead_lr (body 3): 1.553 mm at [6.65, -23.5, 4.8] mm
+GAP to lead_sck (body 4): 1.931 mm at [-8, -23.5, 4.8] mm
+GAP to lead_ws (body 5): 2.598 mm at [10.65, -23.5, 4.8] mm
+GAP to lead_sd (body 6): 3.408 mm at [-8, -23.5, 4.8] mm
+GAP to capacitor (body 0): 4.447 mm at [15.59, -23.69, 4.8] mm
+GAP to screen (body 1): 0.9 mm at [17.01, -14.03, 9.62] mm
+GAP to amp (body 0): 1.294 mm at [19.7, -12.4, 3.8] mm
+GAP to lead_sd (body 2): 1.31 mm at [15.87, -16.84, 3.31] mm
+GAP to lead_gnd (body 1): 0.141 mm at [-7.7, -21.55, 3.58] mm
+GAP to s3 (body 0): 1.258 mm at [-11.58, -21.15, 3.28] mm
+GAP to lead_gnd (body 0): 0.143 mm at [-5.9, -21.56, 4.71] mm
+GAP to lead_sck (body 1): 0.143 mm at [-4.85, -21.55, 5.55] mm
+GAP to knob_board (body 2): 1.553 mm at [6.65, -21.97, 5.07] mm
+GAP to shell (body 0): 1.5 mm at [3.13, -37.31, 18.1] mm
+GAP to s3 (body 1): 0.894 mm at [-3, 4.45, 7.4] mm
+GAP to charger (body 0): 2 mm at [17, 28, 7.4] mm
+GAP to amp (body 2): 2.7 mm at [11.7, 3.5, 7.4] mm
+CHECK min_wall >= 1.2 mm: passes. It is 1.249 mm. It is thinnest near [48.3, 61, 4.6] mm.
+CHECK min_wall >= 1.2 mm: passes. It is 1.6 mm. It is thinnest near [27, 13.9, 25.5] mm.
+Modeled press: 1.0 mm
+CHECK no_collisions(sweep: []): passes.
+GAP to knob_board (body 1): 0 mm at [1.15, -30.26, 22.9] mm
+GAP to shell (body 0): 0.5 mm at [3.13, -37.31, 17.1] mm
+69166927a2b4ae2d73325affa7915f682cc25412f22e87d7c20a37ed45d4130a  remi-v4.2-assembly.pdf
+916c5f723ff20911aeab2bdebf5a101576acde2a96d7eabcdde4927017a66ce4  print-1to1.pdf
+f41ceb5a35c5fd4cf70efedb1d56661301190b753fd7ada0d94e3b21b87edf44  case/remi.3mf

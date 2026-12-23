@@ -1,0 +1,13 @@
+partdown 2
+part "Front glass" {
+  material "Acrylic" (density: 0.00119 g/mm3)
+  color "#50545e"
+  made by laser
+  or made by print(process: "SLA")
+  sketch plan on xy(12.95) { outline = rect(43, 59, center: [26.5, 59.2], corner: 6) }
+  sketch window on xy(12.95) { outline = rect(28.6, 35.6, center: [26.5, 57.4], corner: 1.6) }
+  pane = extrude(plan, 1.2)
+  // The clear part, shown lit. On a real pane, leave it free when you paint the back
+  clear_area = cut(window)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

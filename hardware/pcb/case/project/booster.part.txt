@@ -1,0 +1,14 @@
+partdown 2
+part "Step-up converter" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#2f7fc4"
+  bought
+  designation "MT3608 step-up converter, set to 5.0 V (to buy)"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(-9.8) { outline = rect(16.2, 36, center: [39.3, 59.5], corner: 0.5) }
+  pcb = extrude(plan, 1.4)
+  sketch parts_plan on pcb.top { outline = rect(7, 7, center: [38, 61.5], corner: 1) + rect(4.6, 9, center: [42, 71.5]) + rect(3, 3, center: [42.5, 53.5]) }
+  coil = extrude(parts_plan, 4.4)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

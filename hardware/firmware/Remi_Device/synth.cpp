@@ -4,7 +4,7 @@
 namespace synth {
 namespace {
 
-enum Wave : uint8_t { SINE, TRI, SQUARE, NOISE };
+enum Wave : uint8_t { SINE, TRI, SQUARE, NOISE, WOOD, GLASS, ROBOT };  // the last three are FM instruments
 
 struct Note {
   uint16_t at, dur;          // ms after the sound starts
@@ -17,33 +17,49 @@ struct Note {
 
 struct Voice {
   bool on = false;
-  uint32_t delay, len, pos;
-  float f0, f1, phase, vol, vib, lp;
-  uint32_t attack;
+  uint32_t delay, len, pos, attack;
+  uint32_t phase, modPhase;  // 32-bit turns
+  float f, glide, vol, vib, lp, env, decay;
   Wave wave;
 };
 
 constexpr int VOICES = 64;  // the boot jingle schedules ~50 notes up front; waiting voices cost almost nothing
 Voice voices[VOICES];
 volatile uint8_t qHead = 0, qTail = 0;
-Sfx queue[16];
+struct Queued { Sfx s; int8_t arg; } queue[16];
 float master = 0.6f;
 uint32_t noiseState = 0x12345u, babbleSeed = 7;
+
+float sineTable[1025];
+inline float sine(uint32_t phase) {  // 1024 steps with interpolation: many times cheaper than sinf on the S3
+  uint32_t i = phase >> 22;
+  float f = (phase & 0x3FFFFF) * (1.f / 4194304.f);
+  return sineTable[i] + (sineTable[i + 1] - sineTable[i]) * f;
+}
+
+// A short, quiet echo gives the dry little speaker some room around each sound.
+constexpr int ECHO = RATE * 11 / 100;
+int16_t echo[ECHO];
+int echoAt = 0;
+float echoLp = 0;
 
 void add(const Note &n) {
   int slot = 0;
   uint32_t best = 0;
   for (int i = 0; i < VOICES; ++i) {
-    if (!voices[i].on) { slot = i; best = UINT32_MAX; break; }
-    if (voices[i].pos > best) { best = voices[i].pos; slot = i; }  // steal the oldest
+    if (!voices[i].on) { slot = i; break; }
+    if (voices[i].pos >= best) { best = voices[i].pos; slot = i; }  // steal the oldest
   }
   Voice &v = voices[slot];
   v.on = true;
   v.delay = uint32_t(n.at) * RATE / 1000;
   v.len = uint32_t(n.dur) * RATE / 1000;
   v.pos = 0;
-  v.f0 = n.f0; v.f1 = n.f1;
-  v.phase = 0; v.vol = n.vol; v.vib = n.vibrato; v.lp = 0;
+  v.f = n.f0;
+  v.glide = n.f1 == n.f0 ? 1.f : powf(n.f1 / n.f0, 1.f / v.len);
+  v.phase = v.modPhase = 0; v.vol = n.vol; v.vib = n.vibrato; v.lp = 0;
+  v.env = 1;
+  v.decay = expf(-5.f / v.len);
   v.attack = uint32_t(n.attack) * RATE / 1000 + 1;
   v.wave = n.wave;
 }
@@ -58,25 +74,28 @@ float rnd() {  // 0..1, deterministic
   return (babbleSeed >> 8) / 16777216.f;
 }
 
-// Remi's voice: chirpy robot syllables, gliding pitch with a soft square + sine body.
+// Remi's voice: round little robot syllables, like someone humming through a paper cup.
 void babble(int syllables, float base, uint16_t start) {
   uint16_t t = start;
   for (int i = 0; i < syllables; ++i) {
-    uint16_t d = uint16_t(70 + rnd() * 90);
-    float p = base * (0.85f + rnd() * 0.4f);
-    float q = p * (rnd() < 0.5f ? 1.25f : 0.8f);
+    uint16_t d = uint16_t(75 + rnd() * 85);
+    float p = base * (0.88f + rnd() * 0.34f);
+    float q = p * (rnd() < 0.5f ? 1.22f : 0.84f);
     if (i == syllables - 1) q = p * 1.35f;  // ends on an upturn, like a friendly question
-    add({t, d, p, q, SQUARE, 0.10f, 6, 0.35f});
-    add({t, d, p * 2, q * 2, SINE, 0.16f, 6, 0.35f});
-    t += d + uint16_t(18 + rnd() * 40);
+    add({t, d, p, q, ROBOT, 0.24f, 9, 0.35f});
+    t += d + uint16_t(16 + rnd() * 36);
   }
 }
+void say(uint16_t at, uint16_t dur, float from, float to, float vol = .24f) { add({at, dur, from, to, ROBOT, vol, 10, .3f}); }
 
-// Marimba-ish pluck: fundamental plus a quiet 4th harmonic that dies fast.
-void pluck(uint16_t at, float f, float vol, uint16_t dur = 420) {
-  add({at, dur, f, f, SINE, vol, 2});
-  add({at, uint16_t(dur / 5), f * 4, f * 4, SINE, vol * 0.35f, 1});
+// C major pentatonic from C5: list positions and dials climb it.
+float scale(int i) {
+  static const float S[] = {523.25f, 587.33f, 659.25f, 783.99f, 880.f};
+  i = i < 0 ? 0 : i > 14 ? 14 : i;
+  return S[i % 5] * float(1 << (i / 5));
 }
+
+void pluck(uint16_t at, float f, float vol, uint16_t dur = 420) { add({at, dur, f, f, WOOD, vol * 1.5f, 1}); }
 void bass(uint16_t at, float f, float vol, uint16_t dur = 600) { add({at, dur, f, f, TRI, vol, 6}); }
 
 // Boot jingle in C major, timed to the boot animation (ms from power-on): arrival arpeggio while Remi
@@ -96,7 +115,7 @@ void bootMusic() {
   bass(3650, C3, 0.17f, 1100);
 }
 
-void spawn(Sfx s) {
+void spawn(Sfx s, int arg) {
   switch (s) {
     case Sfx::Music: bootMusic(); break;
     case Sfx::FlyIn: {  // approaching from far away: rising air and a doppler-ish glide
@@ -165,67 +184,61 @@ void spawn(Sfx s) {
     case Sfx::Voice:
       babble(9 + int(rnd() * 4), 560 + rnd() * 120, 0);
       break;
-    case Sfx::Tick: {
-      const Note n[] = {{0, 14, 2600, 2200, SINE, .16f, 1}};
-      addAll(n);
-      break;
-    }
+    case Sfx::Tick: pluck(0, scale(arg), .10f, 110); break;   // one detent: a list plays a little tune under your hand
+    case Sfx::Dial: pluck(0, scale(arg), .09f, 70); add({0, 9, 3200, 2400, SINE, .05f, 1}); break;
     case Sfx::Page: {
-      const Note n[] = {{0, 110, 900, 2600, NOISE, .22f, 20}, {0, 60, 620, 880, TRI, .08f, 4}};
-      addAll(n);
+      add({0, 130, 700, 2300, NOISE, .15f, 25});
+      pluck(20, scale(arg) / 2, .11f, 240); pluck(75, scale(arg + 2) / 2, .11f, 320);
       break;
     }
-    case Sfx::Select: {
-      const Note n[] = {{0, 70, 880, 1320, TRI, .22f, 2}};
-      addAll(n);
-      break;
-    }
-    case Sfx::Back: {
-      const Note n[] = {{0, 80, 1100, 660, TRI, .2f, 2}};
-      addAll(n);
-      break;
-    }
-    case Sfx::Check: {
-      const Note n[] = {{0, 60, 1046.5f, 1046.5f, TRI, .2f, 2}, {55, 90, 1568, 1568, TRI, .2f, 2}};
-      addAll(n);
-      break;
-    }
-    case Sfx::Uncheck: {
-      const Note n[] = {{0, 70, 784, 700, TRI, .17f, 2}};
-      addAll(n);
-      break;
-    }
+    case Sfx::Select: pluck(0, 783.99f, .13f, 160); pluck(55, 1174.66f, .14f, 260); break;
+    case Sfx::Back: pluck(0, 783.99f, .12f, 140); pluck(55, 523.25f, .12f, 240); break;
+    case Sfx::Check: pluck(0, 1046.5f, .12f, 140); pluck(60, 1567.98f, .14f, 300); add({60, 260, 3135.96f, 3135.96f, GLASS, .04f, 1}); break;
+    case Sfx::Uncheck: pluck(0, 880, .11f, 130); pluck(60, 659.25f, .10f, 200); break;
     case Sfx::Success: {
-      const Note n[] = {{0, 140, 784, 784, SINE, .2f}, {80, 140, 1046.5f, 1046.5f, SINE, .2f},
-                        {160, 160, 1318.5f, 1318.5f, SINE, .2f}, {240, 420, 1568, 1568, SINE, .2f},
-                        {240, 380, 3136, 3136, SINE, .05f}};
-      addAll(n);
-      babbleSeed = 99;
-      babble(2, 760, 380);
+      const float f[] = {523.25f, 659.25f, 783.99f, 1046.5f};
+      for (int i = 0; i < 4; ++i) pluck(uint16_t(i * 70), f[i], .12f, 380);
+      add({280, 800, 1567.98f, 1567.98f, GLASS, .08f, 1});
+      add({280, 700, 2093.f, 2093.f, GLASS, .05f, 1});
+      say(330, 110, 620, 780); say(460, 190, 760, 1080);
       break;
     }
-    case Sfx::Error: {
-      const Note n[] = {{0, 130, 330, 300, SQUARE, .1f}, {150, 200, 262, 220, SQUARE, .1f}};
-      addAll(n);
+    case Sfx::Error: pluck(0, 392, .14f, 220); pluck(130, 311.13f, .14f, 320); say(150, 230, 420, 300, .18f); break;
+    case Sfx::TimerStart: pluck(0, 1046.5f, .13f, 160); pluck(90, 1318.51f, .13f, 160); pluck(180, 1567.98f, .14f, 420); break;
+    case Sfx::Alarm: {  // a tune, not a siren: it has to be pleasant the tenth time, and still carry over a fan
+      const float f[] = {1046.5f, 1318.51f, 1567.98f, 1318.51f, 2093.f};
+      const uint16_t at[] = {0, 130, 260, 390, 520};
+      for (int i = 0; i < 5; ++i) { pluck(at[i], f[i], .22f, 420); add({at[i], 200, f[i] * 2, f[i] * 2, GLASS, .07f, 1}); }
       break;
     }
-    case Sfx::TimerStart: {
-      const Note n[] = {{0, 70, 1318.5f, 1318.5f, SINE, .2f, 2}, {80, 120, 1760, 1760, SINE, .2f, 2}};
-      addAll(n);
+    case Sfx::Edge: add({0, 80, 210, 130, SINE, .28f, 1}); pluck(0, 196, .10f, 90); break;
+    case Sfx::Listen: pluck(0, 659.25f, .11f, 130); pluck(70, 987.77f, .13f, 260); break;     // "go ahead"
+    case Sfx::Sent: pluck(0, 987.77f, .10f, 120); pluck(60, 783.99f, .10f, 220); break;       // "got it"
+    case Sfx::Hop: add({0, 95, 330 + arg * 22.f, 620 + arg * 30.f, SINE, .11f, 6}); break;
+    case Sfx::Chomp: {  // combos climb the scale
+      add({0, 45, 1500, 500, NOISE, .22f, 1}); add({50, 45, 1300, 400, NOISE, .16f, 1});
+      pluck(10, scale(arg), .15f, 200);
       break;
     }
-    case Sfx::Alarm: {
-      const Note n[] = {{0, 110, 1760, 1760, SQUARE, .1f, 2}, {0, 110, 3520, 3520, SINE, .12f, 2},
-                        {190, 110, 1760, 1760, SQUARE, .1f, 2}, {190, 110, 3520, 3520, SINE, .12f, 2},
-                        {380, 200, 2093, 2093, SQUARE, .1f, 2}, {380, 200, 4186, 4186, SINE, .1f, 2}};
-      addAll(n);
+    case Sfx::Ouch: say(0, 90, 760, 520); say(100, 240, 500, 260); add({0, 120, 160, 70, SINE, .3f, 1}); break;
+    case Sfx::GameOver: {
+      const float f[] = {783.99f, 659.25f, 587.33f, 523.25f};
+      for (int i = 0; i < 4; ++i) pluck(uint16_t(i * 150), f[i], .14f, 420);
+      say(640, 160, 520, 640); say(820, 260, 600, 760);
       break;
     }
-    case Sfx::Edge: {
-      const Note n[] = {{0, 70, 190, 120, SINE, .3f, 1}};
-      addAll(n);
+    case Sfx::LevelUp: {
+      const float f[] = {523.25f, 783.99f, 1046.5f, 1318.51f, 1567.98f, 2093.f};
+      for (int i = 0; i < 6; ++i) pluck(uint16_t(i * 85), f[i], .13f, 420);
+      for (int i = 0; i < 4; ++i) add({uint16_t(560 + i * 60), 600, scale(10 + i), scale(10 + i), GLASS, .06f, 1});
+      say(600, 120, 700, 900); say(730, 120, 800, 1000); say(860, 260, 900, 1320);
       break;
     }
+    case Sfx::Dizzy:
+      for (int i = 0; i < 5; ++i) say(uint16_t(i * 115), 120, i & 1 ? 720.f : 480.f, i & 1 ? 480.f : 720.f, .16f);
+      break;
+    case Sfx::Love: say(0, 170, 620, 900, .2f); say(190, 300, 880, 700, .2f); add({120, 500, 2093, 2093, GLASS, .05f, 1}); break;
+    case Sfx::Yawn: say(0, 700, 520, 300, .14f); break;
   }
 }
 
@@ -240,52 +253,81 @@ bool busy() {
   return false;
 }
 
-void play(Sfx s) {
+void play(Sfx s, int arg) {
   uint8_t next = (qHead + 1) & 15;
   if (next == qTail) return;  // queue full: drop
-  queue[qHead] = s;
+  queue[qHead] = {s, int8_t(arg)};
   qHead = next;
 }
 
 void render(int16_t *out, int n) {
+  constexpr float TURN = 4294967296.f / RATE;
+  if (sineTable[256] == 0)
+    for (int i = 0; i <= 1024; ++i) sineTable[i] = sinf(i * 6.2831853f / 1024);
   while (qTail != qHead) {
-    Sfx s = queue[qTail];
+    Queued q = queue[qTail];
     qTail = (qTail + 1) & 15;
-    if (s == Sfx::Hush) { for (Voice &v : voices) v.on = false; continue; }
-    spawn(s);
+    if (q.s == Sfx::Hush) { for (Voice &v : voices) v.on = false; continue; }
+    spawn(q.s, q.arg);
   }
-  for (int i = 0; i < n; ++i) {
-    float mix = 0;
+  for (int at = 0; at < n;) {
+    float mix[64] = {0};
+    int m = n - at < 64 ? n - at : 64;
     for (Voice &v : voices) {
       if (!v.on) continue;
-      if (v.delay) { --v.delay; continue; }
-      if (v.pos >= v.len) { v.on = false; continue; }
-      float t = float(v.pos) / v.len;
-      float f = v.f0 * powf(v.f1 / v.f0, t);
-      if (v.vib > 0) f *= 1 + 0.06f * v.vib * sinf(v.pos * 0.0019f);
-      float env = v.pos < v.attack ? float(v.pos) / v.attack : 1.f;
-      float tail = 1 - t;
-      env *= tail * tail * (3 - 2 * tail);  // smooth release
-      float s;
-      if (v.wave == NOISE) {
-        noiseState ^= noiseState << 13; noiseState ^= noiseState >> 17; noiseState ^= noiseState << 5;
-        float white = int32_t(noiseState) / 2147483648.f;
-        float a = 1 - expf(-6.2831853f * f / RATE);
-        v.lp += a * (white - v.lp);
-        s = v.lp * 1.6f;
-      } else {
-        v.phase += f / RATE;
-        if (v.phase >= 1) v.phase -= 1;
-        if (v.wave == SINE) s = sinf(6.2831853f * v.phase);
-        else if (v.wave == TRI) s = 4 * fabsf(v.phase - 0.5f) - 1;
-        else s = v.phase < 0.5f ? 0.8f : -0.8f;
+      if (v.delay >= uint32_t(m)) { v.delay -= m; continue; }
+      int i = int(v.delay);
+      v.delay = 0;
+      float lpA = v.wave == NOISE ? 1 - expf(-6.2831853f * v.f / RATE) : 0;
+      for (; i < m; ++i) {
+        if (v.pos >= v.len) { v.on = false; break; }
+        float t = float(v.pos) / v.len, tail = 1 - t;
+        float env = v.pos < v.attack ? float(v.pos) / v.attack : 1.f;
+        float f = v.vib > 0 ? v.f * (1 + 0.06f * v.vib * sine(v.pos * 1300000u)) : v.f;
+        v.phase += uint32_t(f * TURN);
+        float s;
+        switch (v.wave) {
+          case WOOD:   // struck wood: a quick overtone, then a round body
+            v.modPhase += uint32_t(f * 3.98f * TURN);
+            s = sine(v.phase + int32_t(sine(v.modPhase) * v.env * v.env * v.env * 7e8f)) * v.env;
+            v.env *= v.decay; s *= fminf(1, tail * 8);
+            break;
+          case GLASS:
+            v.modPhase += uint32_t(f * 2.76f * TURN);
+            s = sine(v.phase + int32_t(sine(v.modPhase) * v.env * 6e8f)) * v.env;
+            v.env *= v.decay; s *= fminf(1, tail * 8);
+            break;
+          case ROBOT:  // soft FM "mouth" that opens in the middle of each syllable
+            v.modPhase += uint32_t(f * TURN);
+            s = sine(v.phase + int32_t(sine(v.modPhase) * 4 * t * tail * 1.1e9f)) * fminf(1, tail * 5);
+            break;
+          case NOISE: {
+            noiseState ^= noiseState << 13; noiseState ^= noiseState >> 17; noiseState ^= noiseState << 5;
+            v.lp += lpA * (int32_t(noiseState) / 2147483648.f - v.lp);
+            s = v.lp * 1.6f * tail * tail * (3 - 2 * tail);
+            break;
+          }
+          default: {
+            float turn = v.phase * (1 / 4294967296.f);
+            s = v.wave == SINE ? sine(v.phase) : v.wave == TRI ? 4 * fabsf(turn - .5f) - 1 : turn < .5f ? .8f : -.8f;
+            s *= tail * tail * (3 - 2 * tail);  // smooth release
+          }
+        }
+        mix[i] += s * env * v.vol;
+        v.f *= v.glide;
+        ++v.pos;
       }
-      mix += s * env * v.vol;
-      ++v.pos;
     }
-    mix *= master;
-    mix = mix / (1 + fabsf(mix));  // soft clip, never wraps
-    out[i] = int16_t(mix * 32000);
+    for (int i = 0; i < m; ++i) {
+      float wet = echo[echoAt] / 32768.f;
+      echoLp += .45f * (wet - echoLp);                      // each repeat is darker, like a real room
+      float dry = mix[i] + echoLp * .22f;
+      echo[echoAt] = int16_t(fmaxf(-1, fminf(1, dry)) * 32767);
+      echoAt = (echoAt + 1) % ECHO;
+      float x = dry * master * 1.5f;
+      out[at + i] = int16_t(x / (1 + fabsf(x)) * 32000);    // soft clip, never wraps
+    }
+    at += m;
   }
 }
 

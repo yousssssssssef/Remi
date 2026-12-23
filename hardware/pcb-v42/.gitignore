@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+# Finder expansions of the factory and CNC archives
+/remi-v4.2-gerbers/
+/Remi-4.2C-engraving-Gerbers/
+/Remi-4.2C-GRBL-simulation/
+/egypt/get.py
+/egypt/CHG.img
+/egypt/R.img
+
+/.venv/

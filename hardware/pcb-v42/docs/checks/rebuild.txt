@@ -1,0 +1,25 @@
+Clean extraction test • Remi 4.2 and 4.2C
+The source bundle was extracted away from the repository and checked with its bundled tests.
+Host C++ suite passed. Eight Node tests passed. Both camera protocol headers match.
+Independent preflight, six-lead check and case print mesh checks passed.
+Rebuilt factory Gerber ZIP from assembly.py and matched the digest in verification.txt.
+Rebuilt cnc42.py outputs, including the swept-geometry test. All CNC file hashes matched.
+No boards were flashed, milled or physically tested.
+
+gerbers/remi-Edge_Cuts.gbr: OK
+gerbers/remi-NPTH.drl: OK
+gerbers/remi42C-B_Cu.gbr: OK
+gerbers/remi42C-B_Engrave_logos.gbr: OK
+gerbers/remi42C-B_Engrave_text.gbr: OK
+GRBL_SIMULATION_ONLY/01_clear_copper.nc: OK
+GRBL_SIMULATION_ONLY/02_engrave_text.nc: OK
+GRBL_SIMULATION_ONLY/03_engrave_logos.nc: OK
+GRBL_SIMULATION_ONLY/04_drill_0.8mm.nc: OK
+GRBL_SIMULATION_ONLY/05_drill_1.0mm.nc: OK
+GRBL_SIMULATION_ONLY/06_drill_1.2mm.nc: OK
+GRBL_SIMULATION_ONLY/07_drill_2.2mm.nc: OK
+GRBL_SIMULATION_ONLY/08_antenna_window.nc: OK
+GRBL_SIMULATION_ONLY/09_profile_tabs.nc: OK
+GRBL_SIMULATION_ONLY/10_finish_leave_tabs.nc: OK
+GRBL_SIMULATION_ONLY/11_finish_through.nc: OK
+copper-up.png: OK

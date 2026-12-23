@@ -1,0 +1,15 @@
+partdown 2
+part "Light driver and amplifier bypass" {
+  material "PETG"
+  color "#2b2e36"
+  bought
+  designation "Three 1206 resistors, SOT-23 transistor and 100 nF 1206 X7R 16 V capacitor (to buy)"
+  // Soldered flat on the copper side: 1 kilohm, two 100 ohm, MMBT3904
+  sketch plan on xy(-0.8) { outline = rect(1.6, 3.2, center: [15.25, 41.55]) + rect(1.6, 3.2, center: [19.15, 41.55]) + rect(1.6, 3.2, center: [21.1, 41.55]) }
+  resistors = extrude(plan, 0.6)
+  sketch bypass_plan on xy(-0.8) { outline = rect(1.6, 3.2, center: [37.9, 36.71]) }
+  bypass = extrude(bypass_plan, 0.6)
+  sketch chip_plan on xy(-1.25) { outline = rect(2.9, 1.3, center: [16.2, 45.95]) }
+  transistor = extrude(chip_plan, 1.05)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

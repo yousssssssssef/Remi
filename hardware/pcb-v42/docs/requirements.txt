@@ -1,0 +1,5 @@
+shapely==2.2.0
+gerbonara==1.5.0
+matplotlib==3.10.8
+numpy==2.4.1
+reportlab==5.2.0

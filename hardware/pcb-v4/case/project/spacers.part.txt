@@ -1,0 +1,11 @@
+partdown 2
+part "Board spacers" {
+  material "PETG"
+  color "#F8E45C"
+  made by print
+  or made by print(process: "SLS"), material "PA12"
+  // Set the gap between the solder joints and the barrier
+  sketch plan on xy(-1.85) { outline = repeat(circle(d: 4) - circle(d: 2.4), at: [[5, 5], [48, 5], [49.6, 59.3]]) }
+  rings = extrude(plan, 1.8)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

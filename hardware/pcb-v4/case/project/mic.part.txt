@@ -1,0 +1,21 @@
+partdown 2
+part "Microphone" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#7a4fb0"
+  bought
+  designation "INMP441 I2S microphone module"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(9.8) { outline = circle(d: 14, center: [7.5, 15]) }
+  pcb = extrude(plan, 1.6)
+  sound_hole = hole(pcb.top, at: [7.5, 15], d: 1)
+  sketch chip_plan on pcb.bottom { outline = rect(4.7, 3.8, center: [7.5, -15]) }
+  chip = extrude(chip_plan, 1)
+  color chip "#d9dce1"
+  // YSF Lab layout, front face. SCK, WS, L/R above GND, VDD, SD.
+  sketch pads_plan on pcb.top { outline = repeat(circle(d: 1.8), at: [[7.5, 11.19], [4.96, 11.19], [10.04, 18.81], [4.96, 18.81], [7.5, 18.81], [10.04, 11.19]]) }
+  contacts = extrude(pads_plan, 0.04)
+  terminals = hole(contacts.top, at: [[7.5, 11.19], [4.96, 11.19], [10.04, 18.81], [4.96, 18.81], [7.5, 18.81], [10.04, 11.19]], d: 1)
+  color contacts "#f5be63"
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

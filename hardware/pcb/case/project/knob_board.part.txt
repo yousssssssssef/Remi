@@ -1,0 +1,25 @@
+partdown 2
+part "Knob board" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#646a75"
+  bought
+  designation "KY-040 rotary encoder module"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(2.2) { outline = rect(28.4, 19, center: [31.2, 14], corner: 1) }
+  pcb = extrude(plan, 1.6)
+  sketch pin_plan on xy(-1.4) { outline = repeat(circle(d: 0.7), at: row(from: [44.1, 8.92], to: [44.1, 19.08], count: 5)) }
+  pins = extrude(pin_plan, 5.6)
+  sketch body_plan on pcb.top { outline = rect(12, 13.2, center: [26.5, 14], corner: 0.4) }
+  body = extrude(body_plan, 6.5)
+  sketch bush_plan on body.top { outline = circle(d: 7, center: [26.5, 14]) }
+  bushing = extrude(bush_plan, 6.5)
+  sketch shaft_plan on bushing.top { outline = circle(d: 6, center: [26.5, 14]) - rect(6, 3, center: [26.5, 18]) }
+  // The shaft is cut to 3.6 mm above its bush
+  shaft = extrude(shaft_plan, 3.6)
+  color body "#c9cdd2"
+  color bushing "#c9cdd2"
+  color shaft "#dfe2e6"
+  color pins "#e6bb4a"
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

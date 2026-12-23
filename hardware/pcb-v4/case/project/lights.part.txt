@@ -1,0 +1,12 @@
+partdown 2
+part "Scan lights" {
+  material "Acrylic" (density: 0.00119 g/mm3)
+  color "#fff6d6"
+  bought
+  designation "3 mm white diffused LEDs (to buy)"
+  sketch left_plan on place(origin: [15, -24.698, -0.257], z: [0, -0.93969, 0.34202], x: [1, 0, 0]) { outline = circle(d: 3) }
+  left = extrude(left_plan, 5)
+  sketch right_plan on place(origin: [38, -24.698, -0.257], z: [0, -0.93969, 0.34202], x: [1, 0, 0]) { outline = circle(d: 3) }
+  right = extrude(right_plan, 5)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

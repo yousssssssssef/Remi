@@ -40,7 +40,7 @@
 <main>
   <div class="device">
     <div class="bezel"><canvas id="screen" width="128" height="160" aria-label="Remi screen"></canvas></div>
-    <div id="knob" role="slider" aria-label="Rotary encoder: drag to turn, click to press, hold to go back"><i></i></div>
+    <div id="knob" role="slider" aria-label="Rotary encoder: drag to turn, click to press, hold to talk"><i></i></div>
   </div>
   <div id="status"><b></b><span>Starting...</span></div>
 </main>
@@ -49,8 +49,8 @@
   <p class="hint">The real firmware UI and sounds, rebuilt and reloaded each time a firmware file is saved. Your inputs replay after each reload, so you stay on the same screen.</p>
   <pre id="error"></pre>
   <h2>Knob</h2>
-  <div class="row"><button data-k="0">⟲ Left</button><button data-k="2" class="primary">Press</button><button data-k="1">Right ⟳</button><button data-k="3">Hold</button></div>
-  <p class="hint"><kbd>←</kbd> <kbd>→</kbd> turn · <kbd>Space</kbd> press · <kbd>Esc</kbd> hold</p>
+  <div class="row"><button data-k="0">⟲ Left</button><button data-k="2" class="primary">Press</button><button data-k="1">Right ⟳</button><button data-k="3">Back</button><button id="talk">Hold to talk</button><button data-k="7">Volume −</button><button data-k="6">Volume +</button></div>
+  <p class="hint"><kbd>←</kbd> <kbd>→</kbd> turn · <kbd>Space</kbd> press · <kbd>Esc</kbd> back</p>
   <h2>Phone remote</h2>
   <form id="add"><input name="q" placeholder="Add to list, e.g. milk" autocomplete="off"><button>Add</button></form>
   <form id="ask"><input name="q" placeholder="Ask Remi, e.g. what can I cook?" autocomplete="off"><button>Ask</button></form>
@@ -143,16 +143,17 @@ setInterval(() => {  // sound: pull the firmware synth into Web Audio
   }
 }, 40);
 
-// Knob: drag to turn (20 clicks per turn), click to press, hold 0.6 s to go back.
+// Knob: drag to turn (20 clicks per turn), click to press, hold to talk.
 const knob = document.getElementById('knob'); let drag = null, angle = 0;
 function kick(k) { if (k === 0) angle -= 18; if (k === 1) angle += 18; knob.style.rotate = angle + 'deg'; }
 const ang = e => { const r = knob.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
 knob.onpointerdown = e => { knob.setPointerCapture(e.pointerId); knob.classList.add('down'); drag = { last: ang(e), acc: 0, moved: 0, held: false };
-  drag.timer = setTimeout(() => { if (drag && drag.moved < .25) { drag.held = true; send({ k: 3 }); } }, 600); };
+  drag.timer = setTimeout(() => { if (drag && drag.moved < .25) { drag.held = true; send({ k: 4 }); } }, 400); };
 knob.onpointermove = e => { if (!drag) return; const a = ang(e); let d = a - drag.last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
   drag.last = a; drag.acc += d; drag.moved += Math.abs(d);
   while (drag.acc > Math.PI / 10) { drag.acc -= Math.PI / 10; send({ k: 1 }); } while (drag.acc < -Math.PI / 10) { drag.acc += Math.PI / 10; send({ k: 0 }); } };
-knob.onpointerup = knob.onpointercancel = () => { if (!drag) return; clearTimeout(drag.timer); knob.classList.remove('down'); if (!drag.held && drag.moved < .25) send({ k: 2 }); drag = null; };
+knob.onpointerup = knob.onpointercancel = () => { if (!drag) return; clearTimeout(drag.timer); knob.classList.remove('down'); if (drag.held) send({ k: 5 }); else if (drag.moved < .25) send({ k: 2 }); drag = null; };
+const talk = document.getElementById('talk'); talk.onpointerdown = () => send({ k: 4 }); talk.onpointerup = () => send({ k: 5 });
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => send({ k: +b.dataset.k }));
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = { ArrowLeft: 0, ArrowRight: 1, ' ': 2, Enter: 2, Escape: 3, Backspace: 3 }[e.key]; if (k !== undefined) { e.preventDefault(); send({ k }); } });
 for (const id of ['add', 'ask']) document.getElementById(id).onsubmit = e => { e.preventDefault(); const v = e.target.q.value.trim(); if (v) { send({ text: v, ask: id === 'ask' }); e.target.q.value = ''; } };

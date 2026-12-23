@@ -9,19 +9,25 @@
 #include <WiFi.h>
 #include "app_data.h"
 #include "backend.h"
+#include <sys/time.h>
 #include "camera.h"
 #include "config.h"
 #include "queries.h"
+#include "remote.h"
+#include "store.h"
+#include "utf8_clean.h"
 #if __has_include("secrets.h")
 #include "secrets.h"
 #endif
 #ifndef WIFI_SSID  // no secrets.h: everything comes from the setup page
 #define WIFI_SSID ""
 #define WIFI_PASSWORD ""
-#define REMI_API_URL ""
 #define REMI_EMAIL ""
 #define REMI_PASSWORD ""
 #define REMI_TZ "EET-2EEST,M4.5.5/0,M10.5.4/24"
+#endif
+#ifndef REMI_API_URL
+#define REMI_API_URL ""
 #endif
 #ifndef GEMINI_API_KEY
 #define GEMINI_API_KEY ""
@@ -35,6 +41,14 @@
 
 static const char SETUP_SSID[] = "Remi-Setup", SETUP_PASS[] = "cookwithremi";
 
+bool clockSet() { return time(nullptr) > 1700000000; }
+
+bool setClock(long seconds) {
+  if (seconds < 1700000000) return false;
+  timeval now{seconds, 0};
+  return !settimeofday(&now, nullptr);
+}
+
 DeviceConfig loadConfig() {
   Preferences p;
   p.begin("remi", true);
@@ -42,6 +56,7 @@ DeviceConfig loadConfig() {
                  p.getString("email", REMI_EMAIL), p.getString("pass", REMI_PASSWORD), p.getString("tz", REMI_TZ),
                  p.getString("gkey", GEMINI_API_KEY), p.getString("gmodel", GEMINI_LIVE_MODEL), p.getString("camkey", REMI_CAM_KEY)};
   p.end();
+  if (!c.apiUrl.length()) c.apiUrl = REMI_API_URL;
   return c;
 }
 
@@ -70,31 +85,9 @@ Preferences prefs;
 DeviceConfig cfg;
 String accessToken, refreshToken, householdId;
 uint32_t accessValidUntil = 0;
-bool setupMode = false;
+volatile bool setupMode = false, pairing = false;  // nobody to talk to yet: requests fail at once
 
 void setLink(Link l) { lockData(); data.link = l; unlockData(); }
-
-// Copies UTF-8 text into dst as plain ASCII the device fonts can draw.
-void ascii(char *dst, size_t n, const char *src) {
-  size_t o = 0;
-  for (const uint8_t *s = (const uint8_t *)src; *s && o + 1 < n;) {
-    if (*s < 0x80) { dst[o++] = char(*s == '\t' || *s == '\r' ? ' ' : *s); ++s; continue; }
-    const char *rep = "";
-    if (s[0] == 0xE2 && s[1] == 0x80 && (s[2] == 0x93 || s[2] == 0x94)) rep = "-";
-    else if (s[0] == 0xE2 && s[1] == 0x80 && (s[2] == 0x98 || s[2] == 0x99)) rep = "'";
-    else if (s[0] == 0xE2 && s[1] == 0x80 && (s[2] == 0x9C || s[2] == 0x9D)) rep = "\"";
-    else if (s[0] == 0xE2 && s[1] == 0x80 && s[2] == 0xA6) rep = "...";
-    else if (s[0] == 0xC2 && s[1] == 0xBD) rep = "1/2";
-    else if (s[0] == 0xC2 && s[1] == 0xBC) rep = "1/4";
-    else if (s[0] == 0xC2 && s[1] == 0xB0) rep = " deg";
-    else if (s[0] == 0xC3 && s[1] >= 0xA0 && s[1] <= 0xA5) rep = "a";
-    else if (s[0] == 0xC3 && s[1] >= 0xA8 && s[1] <= 0xAB) rep = "e";
-    for (; *rep && o + 1 < n; ++rep) dst[o++] = *rep;
-    int len = (*s >= 0xF0) ? 4 : (*s >= 0xE0) ? 3 : (*s >= 0xC0) ? 2 : 1;  // skip the whole code point
-    for (int i = 0; i < len && *s; ++i) ++s;
-  }
-  dst[o] = 0;
-}
 
 // "2.000" -> "2", "0.500" -> "0.5"
 void amount(char *dst, size_t n, const char *decimal) {
@@ -106,7 +99,6 @@ void amount(char *dst, size_t n, const char *decimal) {
   if (end == dot) *end = 0;
 }
 
-bool clockSet() { return time(nullptr) > 1700000000; }
 
 void today(char *buf, size_t n) {  // local date, YYYY-MM-DD
   time_t now = time(nullptr);
@@ -250,7 +242,7 @@ bool loadIdentity() {
   householdId = hh[0]["household"]["id"].as<const char *>();
   prefs.putString("hh", householdId);
   char first[24];
-  ascii(first, sizeof first, out["data"]["me"]["name"] | "");
+  cleanText(first, sizeof first, out["data"]["me"]["name"] | "");
   if (char *sp = strchr(first, ' ')) *sp = 0;
   lockData();
   snprintf(data.firstName, sizeof data.firstName, "%s", first);
@@ -280,7 +272,7 @@ bool syncKitchen() {
         if (count == MAX_KITCHEN) continue;
         KitchenItem &k = items[count++];
         snprintf(k.foodId, sizeof k.foodId, "%s", id);
-        ascii(k.name, sizeof k.name, n["foodName"] | "");
+        cleanText(k.name, sizeof k.name, n["foodName"] | "");
         amount(k.amount, sizeof k.amount, n["quantity"] | "");
         snprintf(k.unit, sizeof k.unit, "%s", n["unit"] | "");
         k.daysLeft = days;
@@ -326,7 +318,7 @@ bool syncShopping() {
       ShopItem &s = items[count++];
       snprintf(s.id, sizeof s.id, "%s", it["id"] | "");
       snprintf(s.foodId, sizeof s.foodId, "%s", it["foodId"] | "");
-      ascii(s.name, sizeof s.name, it["foodName"] | "");
+      cleanText(s.name, sizeof s.name, it["foodName"] | "");
       amount(s.amount, sizeof s.amount, it["quantity"] | "");
       snprintf(s.unit, sizeof s.unit, "%s", it["unit"] | "");  // raw enum, needed for addStock
       s.checked = false;
@@ -354,7 +346,7 @@ bool syncIdeas() {
     Suggestion &s = list[count++];
     JsonObject r = n["recipe"];
     snprintf(s.id, sizeof s.id, "%s", r["id"] | "");
-    ascii(s.name, sizeof s.name, r["name"] | "");
+    cleanText(s.name, sizeof s.name, r["name"] | "");
     s.minutes = int(r["cookTimeMin"] | 0) + int(r["prepTimeMin"] | 0);
     s.have = n["haveCount"] | 0;
     s.need = n["requiredCount"] | 0;
@@ -389,7 +381,7 @@ bool syncToday() {
       if (count == MAX_PLANNED || strcmp(m["mealDate"] | "", d)) continue;
       PlannedMeal &p = meals[count++];
       snprintf(p.recipeId, sizeof p.recipeId, "%s", m["recipeId"] | "");
-      ascii(p.name, sizeof p.name, m["recipeName"] | "");
+      cleanText(p.name, sizeof p.name, m["recipeName"] | "");
       p.mealType = mealIndex(m["mealType"] | "");
     }
   std::sort(meals, meals + count, [](const PlannedMeal &a, const PlannedMeal &b) { return a.mealType < b.mealType; });
@@ -420,7 +412,15 @@ void syncAll() {
   good = syncShopping() && good;
   good = syncIdeas() && good;
   good = syncToday() && good;
+  if (good) {
+    lockData(); data.fromCache = false; unlockData();
+    storeKitchen();
+  }
   if (data.link != Link::AuthFailed) setLink(good ? Link::Online : Link::Offline);
+  struct tm t = {};
+  getLocalTime(&t, 0);
+  Serial.printf("Data %s: %d foods, %d to buy, %d recipe ideas, %d meals today, %d of %d kcal; clock %02d:%02d\n", good ? "loaded" : "incomplete", int(data.kitchenCount), int(data.shopCount),
+                int(data.suggestionCount), int(data.plannedCount), data.kcal, data.kcalTarget, t.tm_hour, t.tm_min);
 }
 
 String key(const char *what, const char *id) { return String("remi-device-") + what + "-" + id + "-" + String(uint32_t(time(nullptr) / 60)); }
@@ -492,13 +492,14 @@ void loadRecipe() {
   JsonDocument vars, out;
   vars["id"] = id;
   if (!id[0] || call(Q_RECIPE, vars, out) != Result::Ok) {
+    if (storeLoadRecipe()) return;  // cooked before: the copy on the device will do
     lockData(); data.recipe = Job::Failed; unlockData();
     return;
   }
   JsonObject r = out["data"]["recipe"];
   JsonArray steps = r["steps"];
   lockData();
-  ascii(data.recipeName, sizeof data.recipeName, r["name"] | "");
+  cleanText(data.recipeName, sizeof data.recipeName, r["name"] | "");
   data.recipeMinutes = int(r["cookTimeMin"] | 0) + int(r["prepTimeMin"] | 0);
   int count = 0;
   for (int want = 1; count < MAX_STEPS; ++want) {  // order by stepNumber
@@ -506,7 +507,7 @@ void loadRecipe() {
     for (JsonObject s : steps)
       if ((s["stepNumber"] | 0) == want) found = s;
     if (found.isNull()) break;
-    ascii(data.steps[count].text, sizeof data.steps[count].text, found["instruction"] | "");
+    cleanText(data.steps[count].text, sizeof data.steps[count].text, found["instruction"] | "");
     data.steps[count].minutes = found["durationMin"] | 0;
     ++count;
   }
@@ -522,6 +523,7 @@ void loadRecipe() {
   data.ingredientCount = ing;
   data.recipe = count ? Job::Done : Job::Failed;
   unlockData();
+  if (count) storeRecipe();
 }
 
 // "I cooked it": log the recipe as a meal, which deducts its ingredients from the kitchen.
@@ -567,7 +569,7 @@ void searchFoods() {
       if (count == MAX_PICKS) break;
       FoodPick &p = picks[count++];
       snprintf(p.foodId, sizeof p.foodId, "%s", f["id"] | "");
-      ascii(p.name, sizeof p.name, f["name"] | "");
+      cleanText(p.name, sizeof p.name, f["name"] | "");
       snprintf(p.unit, sizeof p.unit, "%s", f["defaultUnit"] | "PIECE");
     }
   lockData();
@@ -612,7 +614,7 @@ void ask() {
   serializeJson(body, json);
   bool good = restCall("/device/ask", "application/json", (const uint8_t *)json.c_str(), json.length(), out) == Result::Ok;
   lockData();
-  if (good) ascii(data.askReply, sizeof data.askReply, out["reply"] | "");
+  if (good) cleanText(data.askReply, sizeof data.askReply, out["reply"] | "");
   data.ask = good && data.askReply[0] ? Job::Done : Job::Failed;  // Failed: the UI keeps its local answer
   unlockData();
 }
@@ -627,6 +629,7 @@ void scan(int mode) {
   Photo photo{nullptr, 0, false};
   bool have = takePhoto(photo);                                   // a photo sent from the phone wins
   if (!have) have = cameraCaptureJpeg(&photo.bytes, &photo.len);  // else the CAM's own camera
+  if (have) { lockData(); data.scanShot = true; unlockData(); }
   JsonDocument out;
   Result r = Result::Failed;
   if (have) {
@@ -637,11 +640,11 @@ void scan(int mode) {
   free(photo.bytes);
   lockData();
   if (r == Result::Ok) {
-    ascii(data.scanTitle, sizeof data.scanTitle, out["title"] | "");
+    cleanText(data.scanTitle, sizeof data.scanTitle, out["title"] | "");
     data.scanLineCount = 0;
     for (JsonVariant l : out["lines"].as<JsonArray>()) {
       if (data.scanLineCount == 6) break;
-      ascii(data.scanLines[data.scanLineCount++], sizeof data.scanLines[0], l | "");
+      cleanText(data.scanLines[data.scanLineCount++], sizeof data.scanLines[0], l | "");
     }
     const char *action = out["action"] | "none";
     snprintf(scanActionKind, sizeof scanActionKind, "%s", action);
@@ -723,10 +726,16 @@ bool pairWithApp() {
   return false;
 }
 
+// The radio's first start draws the most current of all. Next to the boot music it pulled the S3's 3.3 V rail,
+// which also feeds the amplifier, low enough to restart the board. So it starts before the speaker, and quietly: at 15 dBm the board also lost power while talking to Gemini. 8.5 dBm reads -55 dBm at home.
+const wifi_power_t RADIO_POWER = WIFI_POWER_8_5dBm;
+
+// A network of our own, so a phone can reach the setup page. The saved Wi-Fi keeps being tried from beside it.
 void startSetupNetwork() {
   setupMode = true;
-  WiFi.mode(WIFI_AP);
+  WiFi.mode(cfg.ssid.length() ? WIFI_AP_STA : WIFI_AP);
   WiFi.softAP(SETUP_SSID, SETUP_PASS);
+  WiFi.setTxPower(RADIO_POWER);
   lockData();
   data.link = Link::Setup;
   snprintf(data.setupSsid, sizeof data.setupSsid, "%s", SETUP_SSID);
@@ -736,14 +745,29 @@ void startSetupNetwork() {
   Serial.printf("Setup Wi-Fi \"%s\" (password %s), open %s\n", SETUP_SSID, SETUP_PASS, data.remoteUrl);
 }
 
-bool connectWifi() {
-  if (WiFi.status() == WL_CONNECTED) return true;
-  setLink(Link::Connecting);
-  WiFi.mode(WIFI_STA);
-  WiFi.setHostname("remi");
-  WiFi.begin(cfg.ssid.c_str(), cfg.wifiPass.c_str());
-  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; ++i) delay(500);
-  if (WiFi.status() != WL_CONNECTED) { setLink(Link::Offline); return false; }
+// One try at the saved Wi-Fi; gives up early when the user is waiting for something, so that fails quickly instead.
+bool connectWifi(uint32_t patienceMs) {
+  static bool announced = false;
+  if (WiFi.status() != WL_CONNECTED) {
+    announced = false;
+    if (!cfg.ssid.length()) return false;
+    if (!setupMode) { setLink(Link::Connecting); WiFi.mode(WIFI_STA); }
+    WiFi.setHostname("remi");
+    WiFi.begin(cfg.ssid.c_str(), cfg.wifiPass.c_str());
+    for (uint32_t t = millis(); WiFi.status() != WL_CONNECTED && millis() - t < patienceMs;) {
+      delay(250);
+      if (uxQueueMessagesWaiting(commands) && millis() - t > 5000) break;
+    }
+    if (WiFi.status() != WL_CONNECTED) {
+      if (setupMode) WiFi.disconnect();  // stop hunting: it makes our own network drop out
+      else setLink(Link::Offline);
+      return false;
+    }
+  }
+  if (announced) return true;
+  announced = true;
+  if (setupMode) { WiFi.softAPdisconnect(true); WiFi.mode(WIFI_STA); setupMode = false; setLink(Link::Connecting); }
+  MDNS.end();
   MDNS.begin("remi");
   MDNS.addService("http", "tcp", 80);
   lockData();
@@ -755,20 +779,44 @@ bool connectWifi() {
   return true;
 }
 
+void failRequest(Request r) {  // so the screen says so instead of waiting for ever
+  if (r == Request::LoadRecipe && storeLoadRecipe()) return;
+  lockData();
+  if (r == Request::PutAway) data.putAway = Job::Failed;
+  if (r == Request::LoadRecipe) data.recipe = Job::Failed;
+  if (r == Request::CookedIt) data.cooked = Job::Failed;
+  if (r == Request::KitchenUse || r == Request::KitchenToss) data.kitchenAction = Job::Failed;
+  if (r == Request::SearchFoods) data.search = Job::Failed;
+  if (r == Request::AddToList) data.addItem = Job::Failed;
+  if (r == Request::Scan) data.scan = Job::Failed;
+  if (r == Request::ScanApply) data.scanApply = Job::Failed;
+  if (r == Request::Ask) data.ask = Job::Failed;
+  unlockData();
+}
+
 void task(void *) {
+  storeBegin();
   prefs.begin("remi", false);
   refreshToken = prefs.getString("refresh", "");
   householdId = prefs.getString("hh", "");
-  if (!cfg.ssid.length() || !connectWifi()) {
-    startSetupNetwork();  // no Wi-Fi saved, or it can't be reached: let a phone set it up
-    for (;;) vTaskDelay(pdMS_TO_TICKS(1000));
+  // A router that is still starting after a power cut, or is simply off, must not strand Remi: keep trying, and after
+  // a minute offer the setup network as well. A phone using that network is left in peace.
+  for (uint32_t began = millis(); !connectWifi(20000);) {
+    Cmd waiting;
+    while (xQueueReceive(commands, &waiting, 0) == pdTRUE) failRequest(waiting.r);
+    if (!setupMode && (!cfg.ssid.length() || millis() - began > 60000)) startSetupNetwork();
+    if (!setupMode) continue;
+    do delay(30000); while (!cfg.ssid.length() || WiFi.softAPgetStationNum());
   }
   configTzTime(cfg.tz.c_str(), "pool.ntp.org", "time.google.com");
   for (int i = 0; i < 20 && !clockSet(); ++i) delay(250);  // Today needs the date
+  storeAdjustDays();
   if (!cfg.apiUrl.length()) setLink(Link::AuthFailed);
   else {
+    pairing = true;
     while (!refreshToken.length() && !cfg.password.length())  // no account on the device: pair from the app
-      if (!pairWithApp()) delay(5000);
+      if (!pairWithApp()) { delay(5000); connectWifi(20000); }
+    pairing = false;
     syncAll();
   }
   uint32_t lastSync = millis();
@@ -776,7 +824,11 @@ void task(void *) {
     Cmd cmd;
     uint32_t wait = REFRESH_EVERY_MS - min<uint32_t>(REFRESH_EVERY_MS, millis() - lastSync);
     if (xQueueReceive(commands, &cmd, pdMS_TO_TICKS(wait)) != pdTRUE) cmd = {Request::Refresh, 0};
-    if (!connectWifi()) continue;
+    if (!connectWifi(20000)) {
+      failRequest(cmd.r);
+      if (cmd.r == Request::Refresh) lastSync = millis() - REFRESH_EVERY_MS + 5000;  // try again soon
+      continue;
+    }
     switch (cmd.r) {
       case Request::Refresh: syncAll(); lastSync = millis(); break;
       case Request::PutAway: putAway(); break;
@@ -789,6 +841,7 @@ void task(void *) {
       case Request::Scan: scan(cmd.arg); break;
       case Request::ScanApply: scanApply(); break;
       case Request::Ask: ask(); break;
+      case Request::AllowUpdate: break;  // remote.cpp
     }
   }
 }
@@ -798,24 +851,21 @@ void task(void *) {
 bool backendInSetupMode() { return setupMode; }
 
 void backendRequest(Request r, int arg) {
+  if (r == Request::AllowUpdate) { remoteAllowUpdate(arg >= 0); return; }
   if (r == Request::PutAway) { lockData(); data.putAway = Job::Working; unlockData(); }
   if (r == Request::LoadRecipe) { lockData(); data.recipe = Job::Working; unlockData(); }
-  if (setupMode) {  // nothing to talk to yet: fail fast so the UI doesn't spin
-    lockData();
-    if (r == Request::PutAway) data.putAway = Job::Failed;
-    if (r == Request::LoadRecipe) data.recipe = Job::Failed;
-    if (r == Request::CookedIt) data.cooked = Job::Failed;
-    if (r == Request::KitchenUse || r == Request::KitchenToss) data.kitchenAction = Job::Failed;
-    if (r == Request::SearchFoods) data.search = Job::Failed;
-    if (r == Request::AddToList) data.addItem = Job::Failed;
-    if (r == Request::Scan) data.scan = Job::Failed;
-    if (r == Request::ScanApply) data.scanApply = Job::Failed;
-    if (r == Request::Ask) data.ask = Job::Failed;
-    unlockData();
-    return;
-  }
+  if (setupMode || pairing) { failRequest(r); return; }
   Cmd cmd{r, arg};
-  xQueueSend(commands, &cmd, 0);
+  if (xQueueSend(commands, &cmd, 0) != pdTRUE) failRequest(r);
+}
+
+void radioBegin() {
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
+    int why = info.wifi_sta_disconnected.reason;
+    if (why != WIFI_REASON_ASSOC_LEAVE) Serial.printf("Wi-Fi can't join: %s (%d)\n", why == WIFI_REASON_NO_AP_FOUND ? "network not found" : why == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || why == WIFI_REASON_AUTH_FAIL || why == WIFI_REASON_HANDSHAKE_TIMEOUT ? "wrong password" : "no connection", why);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  WiFi.mode(WIFI_STA);
+  WiFi.setTxPower(RADIO_POWER);
 }
 
 void backendBegin() {

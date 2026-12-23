@@ -26,8 +26,19 @@ void fill(uint16_t c);
 void fillRect(int x, int y, int w, int h, uint16_t c, uint8_t alpha = 255);
 void fillRoundRect(int x, int y, int w, int h, int r, uint16_t c, uint8_t alpha = 255);  // anti-aliased corners
 void fillCircle(float cx, float cy, float r, uint16_t c, uint8_t alpha = 255);
+void setClip(int x0 = 0, int y0 = 0, int x1 = W, int y1 = H);  // screen coordinates; no arguments = whole screen
+void line(float x0, float y0, float x1, float y1, float r, uint16_t c, uint8_t alpha = 255);  // round ends, radius r
+void ellipse(float cx, float cy, float rx, float ry, uint16_t c, uint8_t alpha = 255);
+void arc(float cx, float cy, float r, float width, float from, float turns, uint16_t c, uint8_t alpha = 255);  // clockwise from the top, 1 = full circle
 void ring(float cx, float cy, float r, float width, uint16_t c, uint8_t alpha = 255);
 void drawMask(const Mask &m, int x, int y, uint16_t c, uint8_t alpha = 255);
+
+// A filled shape with an outline: every pixel within r of a convex outline of up to 8 points (two make a pill, one a disc).
+void blob(const float (*p)[2], int n, float r, float ink, uint16_t fillC, uint16_t inkC, uint8_t alpha);
+
+// The parts of the screen that differ from the last call, so only those are sent. `all` marks everything.
+struct Rect { int x, y, w, h; };
+int changes(Rect *out, int max, bool all = false);
 
 // Text: y is the baseline. Returns the advance width.
 int text(const Font &f, int x, int y, const char *s, uint16_t c, uint8_t alpha = 255);

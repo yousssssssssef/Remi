@@ -1,0 +1,17 @@
+partdown 2
+part "Speaker" {
+  material "Steel and paper" (density: 0.003 g/mm3)
+  color "#5a5e66"
+  bought
+  designation "28 mm speaker, 8 ohm, 1 to 2 W, under 5.5 mm deep"
+  // rough: size from seller listings, so measure yours
+
+  // Plays out of the front, below the knob
+  sketch rim_plan on xy(9.6) { outline = circle(d: 28, center: [26.5, -15.5]) }
+  rim = extrude(rim_plan, 1.8)
+  sketch magnet_plan on rim.bottom { outline = circle(d: 16, center: [26.5, 15.5]) }
+  magnet = extrude(magnet_plan, 3.4)
+  sketch cone_plan on rim.top { outline = circle(d: 24, center: [26.5, -15.5]) }
+  cone = cut(cone_plan, depth: 0.9)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

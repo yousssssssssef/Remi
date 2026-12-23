@@ -22,9 +22,10 @@ bool localTime(struct tm *out) {
 bool cameraPreview(uint16_t *, int, int, int, int) { return false; }
 void lockData() {}
 void unlockData() {}
-void playSfx(Sfx s) {
-  if (soundOn) synth::play(s);
+void playSfx(Sfx s, int arg) {
+  if (soundOn) synth::play(s, arg);
 }
+void saveSettings() { synth::setVolume(data.settings.volume / 7.f); }
 
 #include "../preview/sample_backend.h"
 
@@ -36,11 +37,11 @@ EXPORT("remi_init") void remi_init(uint32_t ms) {
   simMs = ms;
   sampleData();
   data.voice = Voice::Idle;  // the simulated device has a microphone
-  synth::setVolume(0.9f);
+  saveSettings();
   ui::begin();
 }
 
-EXPORT("remi_input") void remi_input(int in) { ui::input(ui::Input(in)); }  // 0 left, 1 right, 2 press, 3 hold
+EXPORT("remi_input") void remi_input(int in) { ui::input(ui::Input(in)); }  // 0 left, 1 right, 2 press, 3 back, 4/5 talk starts/ends, 6/7 volume
 
 EXPORT("remi_frame") uint16_t *remi_frame(uint32_t ms, double localSeconds) {
   simMs = ms;
@@ -65,5 +66,6 @@ EXPORT("remi_text") void remi_text(int ask) {  // 0 = add to shopping list, 1 = 
   textBuf[sizeof textBuf - 1] = 0;
   ui::textInput(ask ? ui::TextKind::Ask : ui::TextKind::Add, textBuf);
 }
+EXPORT("remi_command") int remi_command() { textBuf[sizeof textBuf - 1] = 0; return ui::command(textBuf); }  // a spoken command, see ui.cpp
 EXPORT("remi_voice") int remi_voice() { return int(data.voice); }  // lights up the microphone and speaker wires
 EXPORT("remi_in_intro") int remi_in_intro() { return ui::inIntro(); }

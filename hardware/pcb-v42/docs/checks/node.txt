@@ -1,0 +1,16 @@
+✔ Africa/Cairo (62.831916ms)
+✔ America/New_York (58.685041ms)
+✔ Europe/Paris (56.270417ms)
+✔ Australia/Sydney (57.608583ms)
+✔ Asia/Kolkata (57.603041ms)
+✔ signals match config.h (0.64925ms)
+✔ rows match the guide (0.591542ms)
+✔ every part is powered from the 3.3 V rail, and nothing uses the 5V pin (0.163666ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 356.218583

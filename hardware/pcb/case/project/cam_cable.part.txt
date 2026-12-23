@@ -1,0 +1,13 @@
+partdown 2
+part "Camera cable" {
+  material "PETG"
+  color "#8fa3e8"
+  bought
+  designation "Seven thin wires, about 60 mm (to buy)"
+  // rough: drawn as one flat strip
+
+  // Out through the barrier's window, then down to the camera board
+  sketch run_plan on yz(7.2) { outline = polygon([[32.4, -0.3], [33.6, -0.3], [33.6, -4], [-3.2, -4], [-3.2, -8.7], [-4.2, -8.7], [-4.2, -3], [32.4, -3]]) }
+  strip = extrude(run_plan, 16.3)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

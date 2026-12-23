@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-lights="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hardware Lab: wire it here first</title>
+<meta name="description" content="A 3D electronics bench that runs real firmware. Wire the parts, make mistakes safely, and see what each one does.">
+<meta name="theme-color" content="#11161a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23f3f5f3'/%3E%3Cpath d='M6 17V10a6 6 0 0 1 12 0v7' fill='none' stroke='%230d1012' stroke-width='2.6'/%3E%3Ccircle cx='6' cy='17.5' r='2.4' fill='%23ff4b3e'/%3E%3Ccircle cx='18' cy='17.5' r='2.4' fill='%230d1012'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="models/parts.glb" as="fetch" crossorigin>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body class="hero loading">
+<div id="stage"></div>
+
+<header id="bar">
+  <a class="mark" href="#home" aria-label="Hardware Lab, start screen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17V10a7 7 0 0 1 14 0v7"/><circle cx="5" cy="18" r="2.6" class="live"/><circle cx="19" cy="18" r="2.6"/></svg>
+    <span>Hardware Lab</span>
+  </a>
+  <nav id="modes" aria-label="Modes">
+    <a href="#play">Play</a><a href="#build">Build</a><a href="#break">Break it</a><a href="#parts">Parts</a>
+  </nav>
+  <div class="tools">
+    <button id="find" aria-label="Find anything"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 4 4"/></svg><kbd>⌘K</kbd></button>
+    <button id="sound" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8Z"/><path class="waves" d="M13 7.5a4 4 0 0 1 0 5M15.3 5a7.4 7.4 0 0 1 0 10"/><path class="mute" d="m13 8 4 4m0-4-4 4"/></svg></button>
+    <button id="lights" aria-pressed="false" aria-label="Lab lights"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5a5.2 5.2 0 0 0-3 9.4V14h6v-2.1a5.2 5.2 0 0 0-3-9.4ZM8 17h4"/></svg></button>
+    <button id="board" class="text">Connect board</button>
+  </div>
+</header>
+
+<main id="intro">
+  <h1>Wire it here before you wire it for real</h1>
+  <p>Your parts, full size in 3D, running Remi's real firmware. Mistakes behave like they would on your desk, except nothing burns.</p>
+  <div class="row"><a class="primary" href="#build">Build it wire by wire</a><a class="second" href="#play">Try the finished one</a></div>
+</main>
+
+<aside id="panel" aria-label="Lab panel"><div id="body"></div></aside>
+
+<section id="scope" aria-label="Live signals">
+  <div class="tabs" role="tablist" aria-label="Signal"></div>
+  <canvas></canvas>
+  <p id="scopetext"></p>
+</section>
+
+<div id="tip" role="status" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="load"><span>Unpacking the parts</span></div>
+
+<dialog id="palette" aria-label="Find anything"><input type="text" placeholder="Find a part, a wire or a mistake" aria-label="Find" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="results"><ul id="results" role="listbox"></ul></dialog>
+<dialog id="link" aria-labelledby="linktitle">
+  <h2 id="linktitle">Connect your real board</h2>
+  <p id="linktext"></p>
+  <pre id="log" hidden></pre>
+  <div class="row"><button class="primary" id="linkgo">Choose the USB port</button><button class="second" id="linkclose">Close</button></div>
+</dialog>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center">The lab needs JavaScript and WebGL.</p></noscript>
+</body>
+</html>

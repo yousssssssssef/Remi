@@ -440,6 +440,8 @@ def build_font(file, size, chars):
         mask, (bx0, by0) = font.getmask2(ch, mode='L')   # offset is relative to the ascent line
         w, h = mask.size
         adv = round(font.getlength(ch))
+        if ch == ' ':
+            adv = max(adv, math.ceil(size * .3))          # rounding down makes words run together
         pix = bytes(mask)
         nib = [min(15, (v + 8) // 17) for v in pix]
         if len(nib) % 2:

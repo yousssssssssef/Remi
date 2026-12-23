@@ -1,9 +1,12 @@
 // Checks for the parts of the voice firmware that can run on a computer: WebSocket framing and Arabic text.
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <string>
 #include <vector>
 #include "arabic.h"
+#include "gfx.h"
 #include "voice_text.h"
 #include "ws_frames.h"
 
@@ -88,7 +91,36 @@ static void testArabic() {
   assert(!wrap("bad \xFF\xE2 utf8 \xF0", rtl).empty());
 }
 
+// The screen only gets what changed, so a missed pixel would stay wrong until the next change there.
+static void testChanges() {
+  static uint16_t panel[gfx::W * gfx::H];
+  gfx::Rect areas[24];
+  auto send = [&](bool all = false) {
+    int n = gfx::changes(areas, 24, all), sent = 0;
+    assert(n <= 24);
+    for (int i = 0; i < n; ++i) {
+      const gfx::Rect &r = areas[i];
+      assert(r.x >= 0 && r.y >= 0 && r.w > 0 && r.h > 0 && r.x + r.w <= gfx::W && r.y + r.h <= gfx::H);
+      for (int y = r.y; y < r.y + r.h; ++y) memcpy(panel + y * gfx::W + r.x, gfx::fb + y * gfx::W + r.x, r.w * 2);
+      sent += r.w * r.h;
+    }
+    assert(!memcmp(panel, gfx::fb, sizeof panel));
+    return sent;
+  };
+  gfx::fill(0x1234);
+  assert(send(true) == gfx::W * gfx::H);
+  assert(send() == 0);
+  gfx::fb[5 * gfx::W + 70] ^= 1;
+  assert(send() == 16);
+  srand(7);
+  for (int k = 0; k < 500; ++k) {
+    for (int i = rand() % 60; i >= 0; --i) gfx::fillRect(rand() % 128, rand() % 160, 1 + rand() % 30, 1 + rand() % 9, uint16_t(rand()), uint8_t(rand()));
+    send();
+  }
+}
+
 int main() {
+  testChanges();
   testFrames();
   testArabic();
   puts("voice firmware checks passed");

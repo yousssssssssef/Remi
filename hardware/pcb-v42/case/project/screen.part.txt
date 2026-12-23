@@ -1,0 +1,26 @@
+partdown 2
+part "Screen" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#c43d3d"
+  bought
+  designation "1.8 inch ST7735S screen, 128 x 160"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(10.4) { outline = rect(34, 58, center: [26.5, 60], corner: 1) }
+  pcb = extrude(plan, 1.6)
+  corner_holes = hole(pcb.top, at: [[12, 33.5], [41, 33.5], [12, 86.5], [41, 86.5]], d: 2)
+  sketch tails on xy(10.05) { outline = repeat(circle(d: 1.7), at: row(from: [17.61, 87], to: [35.39, 87], count: 8)) }
+  joints = extrude(tails, 0.36)
+  wire_holes = hole(pcb.top, at: row(from: [17.61, 87], to: [35.39, 87], count: 8), d: 1)
+  // Memory card slot on the back, unused
+  sketch slot_plan on xy(7.4) { outline = rect(20, 30, center: [33.5, 63.5]) }
+  card_slot = extrude(slot_plan, 3.1)
+  sketch glass_plan on pcb.top { outline = rect(34, 46, center: [26.5, 58.2]) }
+  panel = extrude(glass_plan, 2.6)
+  sketch lit_plan on panel.top { outline = rect(28, 35, center: [26.5, 57.4]) }
+  picture = extrude(lit_plan, 0.05)
+  color panel "#d9dce1"
+  color card_slot "#c9cdd2"
+  color picture "#F2C230"
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

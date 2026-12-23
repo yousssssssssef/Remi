@@ -124,7 +124,7 @@ function updateScreen() {
   screenCtx.putImageData(screenImage, 0, 0);
   screenTexture.needsUpdate = true;
 }
-function sendInput(kind) {  // 0 left, 1 right, 2 press, 3 hold
+function sendInput(kind) {  // 0 left, 1 right, 2 press, 3 back, 4/5 talk starts/ends
   if (wasm) wasm.remi_input(kind);
   inputAt = performance.now();
   animateKnob(kind);
@@ -260,7 +260,7 @@ function makeKY040(productKnob = false) {
   const part = registerPart(productKnob ? 'ky040p' : 'ky040', g, {
     name: 'KY-040 rotary encoder', meta: '20 clicks per turn · push switch · 26.5 × 19 mm board',
     rows: [['CLK', 'Channel A → D32'], ['DT', 'Channel B → D33'], ['SW', 'Push → D25 (internal pull-up)'], ['+', '3V3 only (its pull-ups set the logic level)'], ['GND', 'GND'],
-      ['Feel', 'Turn = next/prev page · Press = select · Hold = back']],
+      ['Feel', 'Turn = next/prev page · Press = select · Hold = talk']],
   }, pins);
   part.knob = knob;
   if (!productKnob) knob.traverse((o) => { if (o.isMesh) knobs.push(o); });
@@ -466,7 +466,7 @@ function makeS3() {
 // What each part connects to in the S3 build (the shared models carry the older DevKit pins).
 const S3_ROWS = {
   tft: [['VCC, LED, GND', '3V3, 3V3, GND'], ['CS', '→ 9'], ['RESET', '→ 10'], ['A0', '→ 11 (data/command)'], ['SDA', '→ 12'], ['SCK', '→ 13'], ['Order', 'Follow the printed names: some copies order the pins differently']],
-  ky040: [['CLK', '→ 17'], ['DT', '→ 18'], ['SW', '→ 8'], ['+', '3V3, even though it is printed 5V'], ['GND', 'GND'], ['Feel', 'Turn = move · Press = select or talk · Hold = back']],
+  ky040: [['CLK', '→ 17'], ['DT', '→ 18'], ['SW', '→ 8'], ['+', '3V3, even though it is printed 5V'], ['GND', 'GND'], ['Feel', 'Turn = move · Press = select · Hold = talk']],
   amp: [['LRC', '→ 7'], ['BCLK', '→ 15'], ['DIN', '→ 16'], ['Vin', '3V3 (red rail)'], ['GND', 'GND'], ['GAIN, SD', 'Leave empty'], ['Speaker', 'Only on the two screw terminals, never to GND']],
   mic: [['SCK', '→ 4'], ['WS', '→ 5'], ['SD', '→ 6'], ['VDD', '3V3 only: 5 V destroys it'], ['GND, L/R', 'GND'], ['Port', 'Keep the tiny sound hole uncovered']],
 };
@@ -551,7 +551,7 @@ function updateFlow(now) {
     p.dot.scale.setScalar(quiet ? 0.6 : 1);
     p.dot.position.copy(p.wire.userData.curve.getPointAt(info.flow > 0 ? t : 1 - t));
   }
-  const text = FLOW_TEXT[voiceState] || 'Turn to "Ask Remi", then press the knob to talk. Pink dots show the live signals.';
+  const text = FLOW_TEXT[voiceState] || 'Hold the knob to talk to Remi, on any page. Pink dots show the live signals.';
   if (text !== flowText) document.getElementById('flow').textContent = flowText = text;
 }
 
@@ -883,7 +883,7 @@ let knobAngle = 0, knobPress = 0;
 function animateKnob(kind) {
   if (kind === 0) knobAngle += Math.PI / 10;
   if (kind === 1) knobAngle -= Math.PI / 10;
-  if (kind === 2 || kind === 3) knobPress = 1;
+  if (kind === 2 || kind === 4) knobPress = 1;
 }
 function applyKnobVisual() {
   knobPress *= 0.82;
@@ -896,7 +896,7 @@ function applyKnobVisual() {
   if (dial) { dial.rotation.z = knobAngle; dial.position.z = BODY.d / 2 + 1.2 + 4.5 - knobPress * 1.2; }
 }
 
-// pointer: select parts, drag the knob to turn it, click to press, hold to go back
+// pointer: select parts, drag the knob to turn it, click to press, hold to talk
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let drag = null;
 function hit(e, list) {
@@ -914,7 +914,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     const r = renderer.domElement.getBoundingClientRect();
     drag = { cx: (c.x + 1) / 2 * r.width + r.left, cy: (1 - c.y) / 2 * r.height + r.top, last: null, acc: 0, moved: 0, t: performance.now(), held: false };
     drag.last = Math.atan2(e.clientY - drag.cy, e.clientX - drag.cx);
-    drag.timer = setTimeout(() => { if (drag && drag.moved < 0.25) { drag.held = true; sendInput(3); } }, 600);
+    drag.timer = setTimeout(() => { if (drag && drag.moved < 0.25) { drag.held = true; sendInput(4); } }, 350);
     try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
     return;
   }
@@ -933,7 +933,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 renderer.domElement.addEventListener('pointerup', () => {
   if (!drag) return;
   clearTimeout(drag.timer);
-  if (!drag.held && drag.moved < 0.25) sendInput(2);
+  if (drag.held) sendInput(5);
+  else if (drag.moved < 0.25) sendInput(2);
   drag = null;
   controls.enabled = true;
 });
@@ -946,7 +947,11 @@ renderer.domElement.addEventListener('wheel', (e) => {
 document.getElementById('left').onclick = () => sendInput(0);
 document.getElementById('right').onclick = () => sendInput(1);
 document.getElementById('press').onclick = () => sendInput(2);
-document.getElementById('hold').onclick = () => sendInput(3);
+document.getElementById('back').onclick = () => sendInput(3);
+const talk = document.getElementById('hold');
+talk.onpointerdown = (e) => { talk.setPointerCapture(e.pointerId); sendInput(4); };
+talk.onpointerup = talk.onpointercancel = () => sendInput(5);
+talk.onkeydown = talk.onkeyup = (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); sendInput(e.type === 'keydown' ? 4 : 5); } };
 document.getElementById('replay').onclick = () => { if (wasm) { wasm.remi_init(Math.round(performance.now() - t0)); wasm.remi_sound(audio ? 1 : 0); } };
 document.getElementById('sound').onclick = async (e) => {
   const b = e.currentTarget;

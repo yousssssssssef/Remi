@@ -1,0 +1,18 @@
+partdown 2
+part "Battery barrier" {
+  material "PETG"
+  color "#F8E45C"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "MJF"), material "PA12"
+  // why: keeps the soft battery off the sharp solder joints
+  sketch plan on xy(-2.7) { outline = rect(52.6, 89.6, center: [26.5, 45], corner: 6) }
+  sheet = extrude(plan, 0.8)
+  screws = hole(sheet.top, at: [[5, 5], [48, 5], [49.6, 59.3]], d: 2.4)
+  // PWR and IN drop through directly. BOOST exits at the right of the cell.
+  sketch slots on sheet.top { outline = slot(from: [35.3, 60], to: [45.8, 60], width: 3) + slot(from: [40.6, 68], to: [40.6, 75], width: 3) + slot(from: [35, 80], to: [38, 80], width: 2.6) }
+  wire_ways = cut(slots)
+  // The camera cable and the scan lights' wires leave here, clear of the battery
+  sketch cable_plan on sheet.top { outline = rect(18.4, 7, center: [14.6, 35.2], corner: 1) }
+  cable_way = cut(cable_plan)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

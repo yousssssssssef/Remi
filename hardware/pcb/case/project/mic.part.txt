@@ -1,0 +1,16 @@
+partdown 2
+part "Microphone" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#7a4fb0"
+  bought
+  designation "INMP441 I2S microphone module"
+  // rough: size from seller listings, so measure yours
+
+  sketch plan on xy(9.8) { outline = circle(d: 14, center: [7.5, 15]) }
+  pcb = extrude(plan, 1.6)
+  sound_hole = hole(pcb.top, at: [7.5, 15], d: 1)
+  sketch chip_plan on pcb.bottom { outline = rect(4.7, 3.8, center: [7.5, -15]) }
+  chip = extrude(chip_plan, 1)
+  color chip "#d9dce1"
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

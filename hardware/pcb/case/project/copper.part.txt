@@ -1,0 +1,11 @@
+partdown 2
+part "Copper tracks" {
+  material "copper" (density: 0.00896 g/mm3)
+  color "#3a52d0"
+  bought
+  designation ""
+  // Drawn thicker than the real layer, so it shows
+  sketch art on xy { outline = import("copper.svg") }
+  layer = extrude(art, 0.08, down: true)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

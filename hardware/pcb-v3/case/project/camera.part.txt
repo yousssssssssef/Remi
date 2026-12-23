@@ -1,0 +1,20 @@
+partdown 2
+part "Camera board" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#646a75"
+  bought
+  designation "ESP32-CAM with OV2640 camera"
+  // rough: size from seller listings, so measure yours
+
+  // Lies flat at the bottom of the case. Its lens folds forward on the ribbon and looks down
+  sketch plan on xy(-10) { outline = rect(40.5, 27, center: [26.5, -15.4], corner: 1) }
+  pcb = extrude(plan, 1.2)
+  sketch can on pcb.top { outline = rect(17.6, 15.8, center: [16, -15.4]) + rect(14, 14, center: [38, -15.4]) }
+  shield = extrude(can, 3.2)
+  // The ribbon from the board to the lens
+  sketch ribbon_plan on yz(25.3) { outline = stroke([[-18, -8.7], [-20.5, -8.7], [-21.5, -7.7], [-22.68, -1.62]], width: 0.3) }
+  ribbon = extrude(ribbon_plan, 5)
+  color shield "#c9cdd2"
+  color ribbon "#d99a3a"
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

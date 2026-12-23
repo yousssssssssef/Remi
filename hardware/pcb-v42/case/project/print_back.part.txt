@@ -1,0 +1,11 @@
+partdown 2
+part "Back print" {
+  material "PETG"
+  color "#fffdf4"
+  bought
+  designation ""
+  // Drawn thicker than the real layer, so it shows
+  sketch art on xy(-0.08) { outline = import("print_back.svg") }
+  layer = extrude(art, 0.05, down: true)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

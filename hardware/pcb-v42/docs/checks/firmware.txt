@@ -1,0 +1,19 @@
+Remi 4.2 / 4.2C  |  firmware validation, no device upload
+Arduino CLI 1.6.0, esp32:esp32 3.3.13. Isolated sketches with secrets.example.h copied to secrets.h.
+Host suite  |  zsh hardware/test/run.sh  |  exit 0
+voice firmware checks passed
+asleep    bronze   0%  silver   0%  gold   0%  score   2.8  wave  1.2    11 s
+beginner  bronze  19%  silver   0%  gold   0%  score  17.2  wave  3.0    31 s
+decent    bronze 100%  silver  27%  gold   0%  score  66.8  wave  6.5    72 s
+good      bronze 100%  silver 100%  gold  93%  score 227.5  wave 10.0   126 s
+expert    bronze 100%  silver  99%  gold  99%  score 250.7  wave 10.0   119 s
+Pot Lid rules passed
+camera link checks passed
+screen: Showing Remi. 
+interface checks passed
+Camera  |  esp32:esp32:esp32cam  |  exit 0
+Sketch uses 1024998 bytes (32%) of program storage space. Maximum is 3145728 bytes.
+Global variables use 58728 bytes (17%) of dynamic memory, leaving 268952 bytes for local variables. Maximum is 327680 bytes.
+Main  |  esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PartitionScheme=esp_sr_16,PSRAM=opi  |  exit 0
+Sketch uses 2807829 bytes (89%) of program storage space. Maximum is 3145728 bytes.
+Global variables use 124412 bytes (37%) of dynamic memory, leaving 203268 bytes for local variables. Maximum is 327680 bytes.

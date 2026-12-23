@@ -1,0 +1,10 @@
+partdown 2
+part "Remi on screen" {
+  material "PETG"
+  color "#1734BE"
+  bought
+  designation ""
+  sketch art on xy(14.1) { outline = import("mascot.svg") }
+  picture = extrude(art, 0.05)
+  frame seat = place(origin: [26.5, 45, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

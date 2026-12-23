@@ -1,0 +1,28 @@
+PASS · 98 holes · one bottom copper layer · perimeter and antenna window
+PASS · 48 independent copper regions · 105 pads · no shorts, opens or islands
+PASS · minimum copper gap 0.300 mm · profile clearance 0.600 mm
+PASS · ground connectivity retained after 0.20 mm geometric erosion
+Gerber ZIP SHA-256 fed05b3415a7a2d6cf452c4d3903420ec3611ab74e73889272d1cef9627cb7a3
+53.0 x 90.0 mm, 105 pads, minimum copper gap 0.300, smallest ring 0.25, track width 0.45, minimum track gap 0.810 mm
+3V3 (21.18, 23.59, 22.01, 25.63) 0.611 7.175
+pocket to tracks 0.04570947101070137
+PASS revised copper 48 groups and ground erosion. Ground pour removed mm2 735.49
+01_clear_copper 85378 lines
+text nominal gap 0.45944550192734485
+02_engrave_text 10928 lines
+logos nominal gap 0.45999999999999724
+03_engrave_logos 8610 lines
+04_drill_0.8mm 34 lines
+05_drill_1.0mm 244 lines
+06_drill_1.2mm 37 lines
+07_drill_2.2mm 19 lines
+08_antenna_window 618 lines
+09_profile_tabs 816 lines
+10_finish_leave_tabs 226 lines
+11_finish_through 226 lines
+PASS 98 drills and profile, antenna window, 4 tab breaks
+remaining 48 extra copper area 14.48464008556199 lost 0.0
+PASS simulated 48 copper groups after machining
+clearance to any copper 0.4485623914299286 to connected copper 0.4485623914299286 to tracks and pads 0.6052176674632829
+clearance to any copper 0.45000151199707267 to connected copper 0.45000151199707267 to tracks and pads 3.5396433306743624
+islands []
